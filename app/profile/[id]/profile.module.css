@@ -1,0 +1,259 @@
+.page {
+  min-height: 100vh;
+  padding: 112px 24px 80px;
+  background:
+    radial-gradient(circle at 15% 10%, var(--division-soft), transparent 28rem),
+    #09090c;
+  color: #f7f7fa;
+}
+
+.profileCard {
+  max-width: 980px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--division-border);
+  border-radius: 18px;
+  background: #111116;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+.banner {
+  position: relative;
+  height: 190px;
+  background:
+    linear-gradient(135deg, var(--division-accent), transparent 72%),
+    #17171d;
+  border-bottom: 1px solid var(--division-border);
+}
+
+.bannerGrid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.16;
+  background-image:
+    linear-gradient(rgba(255,255,255,.4) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.4) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.backLink {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 8px;
+  background: rgba(9,9,12,.72);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.identity {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  margin-top: -54px;
+  padding: 0 32px 24px;
+  position: relative;
+}
+
+.avatar {
+  width: 108px;
+  height: 108px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 6px solid #111116;
+  border-radius: 28px;
+  background: var(--division-accent);
+  color: #09090c;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.identityCopy {
+  min-width: 0;
+  padding-bottom: 4px;
+}
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nameRow h1 {
+  margin: 0;
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1;
+}
+
+.identityCopy p {
+  margin: 8px 0 0;
+  color: #b9b9c4;
+}
+
+.adminBadge,
+.leadBadge {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--division-accent);
+  color: #09090c;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.leadBadge {
+  background: #f7f7fa;
+  color: #24242a;
+}
+
+.contentGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, .75fr);
+  gap: 16px;
+  padding: 0 32px 32px;
+}
+
+.panel {
+  border: 1px solid #292931;
+  border-radius: 12px;
+  background: #16161c;
+  padding: 18px;
+}
+
+.panelLabel {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--division-accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.bio {
+  margin: 0;
+  color: #d6d6df;
+  line-height: 1.7;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px;
+  margin: 18px 0 0;
+}
+
+.meta div {
+  padding: 10px;
+  border: 1px solid #292931;
+  border-radius: 8px;
+}
+
+.meta dt {
+  color: #858592;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.meta dd {
+  margin: 3px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pointsRow {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.pointsRow strong {
+  font-size: 34px;
+  color: var(--division-accent);
+}
+
+.badge {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--division-border);
+  border-radius: 8px;
+  background: var(--division-soft);
+}
+
+.badge span {
+  color: #aaaaba;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.tags,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.tags span,
+.links a {
+  padding: 5px 8px;
+  border: 1px solid #34343e;
+  border-radius: 999px;
+  color: #dadae2;
+  font-size: 11px;
+}
+
+.links a:hover {
+  border-color: var(--division-accent);
+  color: var(--division-accent);
+}
+
+.loading {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 30px;
+  border: 1px solid #292931;
+  border-radius: 12px;
+  background: #111116;
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .identity {
+    align-items: center;
+    padding: 0 18px 20px;
+  }
+
+  .avatar {
+    width: 82px;
+    height: 82px;
+    border-radius: 22px;
+  }
+
+  .contentGrid {
+    grid-template-columns: 1fr;
+    padding: 0 18px 18px;
+  }
+
+  .banner {
+    height: 150px;
+  }
+}

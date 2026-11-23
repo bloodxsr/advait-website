@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { getDivisionTheme } from "@/lib/division-theme";
 import styles from "./team.module.css";
 
 interface DivisionLeader {
@@ -18,7 +19,46 @@ interface DivisionLeader {
   num: string;
 }
 
+const VP_AND_TECH_LEAD = [
+  {
+    id: "vice-president",
+    name: "Vice President",
+    role: "Vice President",
+    desc: "Coordinates divisions, governance, and collective operations.",
+  },
+  {
+    id: "tech-lead",
+    name: "Aarav",
+    role: "Tech Lead",
+    desc: "Created and maintains the Advait website, platforms, and engineering systems.",
+  },
+];
+
+const DIVISION_DESCRIPTIONS: Record<string, { what: string; not: string }> = {
+  RED: {
+    what: "AI systems, software, research, low-level engineering, and open technical experiments.",
+    not: "Marketing, event planning, visual identity, or game production.",
+  },
+  OPS: {
+    what: "Outreach, partnerships, sponsorships, public communication, and community growth.",
+    not: "Core software development, research coding, or game engineering.",
+  },
+  EVED: {
+    what: "Hacknights, workshops, talks, salons, events, and project launches.",
+    not: "Routine research implementation or visual brand design.",
+  },
+  Creatives: {
+    what: "Brand identity, website visuals, social media, posters, photography, and storytelling.",
+    not: "Backend engineering, game development, or academic research.",
+  },
+  GameVeda: {
+    what: "Games, simulations, 3D worlds, graphics, physics, and interactive experiences.",
+    not: "Brand campaigns, event operations, or general outreach.",
+  },
+};
+
 const CLUB_LEADER = {
+  id: "",
   name: "Aditya B. Ray",
   initials: "AB",
   role: "Club Leader",
@@ -164,6 +204,7 @@ export default function TeamPage() {
   const dbLeader = members.find((m) => m.isLeader || m.role === "admin");
   const leaderObj = dbLeader
     ? {
+        id: dbLeader.id,
         name: dbLeader.name,
         initials: dbLeader.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase(),
         role: "Club Leader",
@@ -180,7 +221,7 @@ export default function TeamPage() {
   const leadersList = divisionsList.length > 0
     ? divisionsList.map((div, i) => {
         const leadUser = members.find(
-          (m) => m.divisionSlug === div.slug && (m.isDivisionLead || m.role === "user")
+          (m) => m.divisionSlug === div.slug && m.isDivisionLead
         );
         return {
           id: div.id,
@@ -206,11 +247,10 @@ export default function TeamPage() {
         <header className={styles.header}>
           <div className={styles.headerTop}>
             <div className={styles.headerIndex}>
-              <span>[00]</span>
+              <span>00</span>
               <span>STEWARDSHIP / DIRECTORY</span>
             </div>
             <div className={styles.headerMeta}>
-              <span>DIR / 2026</span>
               <span>·</span>
               <span>5 WORKING GROUPS</span>
               <span>·</span>
@@ -223,19 +263,9 @@ export default function TeamPage() {
               <h1 className={styles.title}>STEWARDSHIP</h1>
               <span className={styles.registered}>®</span>
             </div>
-            <span className={styles.versionTag}>/V.01</span>
-            <span className={styles.yearTag}>(2026)</span>
           </div>
 
           <div className={styles.headerSummaryRow}>
-            <p className={styles.headerSummary}>
-              <span className={styles.monoIndex}>{`{1}`}</span>
-              Advait is stewarded through a decentralized division model. Each
-              working group is led by an elected lead maintaining autonomous
-              execution across open research, distributed systems, developer
-              grants, architectural salons, generative identity, and interactive
-              simulation.
-            </p>
             <div className={styles.statsRoster}>
               <div className={styles.statBox}>
                 <span className={styles.statNum}>01</span>
@@ -257,7 +287,7 @@ export default function TeamPage() {
         <section className={styles.section} aria-label="Executive Stewardship">
           <div className={styles.sectionHeader}>
             <div className={styles.sectionIndex}>
-              <span>[01]</span>
+              <span>01</span>
               <span>EXECUTIVE STEWARDSHIP</span>
             </div>
             <span className={styles.sectionMeta}>
@@ -302,7 +332,7 @@ export default function TeamPage() {
                 <div className={styles.oversightBadges}>
                   {leaderObj.oversight.map((code) => (
                     <span key={code} className={styles.oversightPill}>
-                      [{code}]
+                      {code}
                     </span>
                   ))}
                 </div>
@@ -323,11 +353,44 @@ export default function TeamPage() {
           </div>
         </section>
 
+        {/* ── Leadership Roles ─────────────────────────────────────────────── */}
+        <section className={styles.section} aria-label="Vice President and Tech Lead">
+          <div className={styles.sectionHeader}>
+            <div className={styles.sectionIndex}>
+              <span>Leadership</span>
+            </div>
+            <span className={styles.sectionMeta}>Executive support · Engineering systems</span>
+          </div>
+          <div className={styles.divisionGrid}>
+            {VP_AND_TECH_LEAD.map((person, index) => (
+              <article key={person.id} className={styles.divisionCard}>
+                <div className={styles.cardTop}>
+                  <span className={styles.roleTag}>{person.role}</span>
+                </div>
+                <div className={styles.cardMediaRow}>
+                  <div className={styles.divisionAvatar}>
+                    <span className={styles.fallbackInitials}>
+                      {index === 0 ? "VP" : "AR"}
+                    </span>
+                  </div>
+                  <div className={styles.nameBlock}>
+                    <h3 className={styles.divisionCardName}>{person.name}</h3>
+                    <span className={styles.divisionDept}>ADVAIT Leadership</span>
+                  </div>
+                </div>
+                <div className={styles.divisionDetails}>
+                  <p className={styles.divisionDesc}>{person.desc}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
         {/* ── 02. Division Leaders Grid ───────────────────────────────────────── */}
         <section className={styles.section} aria-label="Division Leaders">
           <div className={styles.sectionHeader}>
             <div className={styles.sectionIndex}>
-              <span>[02]</span>
+              <span>02</span>
               <span>DIVISION LEADS / WORKING GROUPS</span>
             </div>
             <span className={styles.sectionMeta}>
@@ -335,57 +398,77 @@ export default function TeamPage() {
             </span>
           </div>
 
-          <div className={styles.divisionGrid}>
-            {DIVISION_LEADERS.map((leader) => (
-              <article key={leader.id} className={styles.divisionCard}>
-                <div className={styles.cardTop}>
-                  <div className={styles.cardIndexRow}>
-                    <span className={styles.cardNum}>[{leader.num}]</span>
-                    <span className={styles.divisionBadge}>
-                      [{leader.divisionCode}]
-                    </span>
-                  </div>
-                  <span className={styles.roleTag}>{leader.role}</span>
-                </div>
+          <div className={styles.divisionSections}>
+            {leadersList.map((leader, index) => {
+              const theme = getDivisionTheme(leader.divisionCode);
+              const copy = DIVISION_DESCRIPTIONS[leader.divisionCode] || {
+                what: leader.desc,
+                not: "Work handled by another Advait division.",
+              };
 
-                <div className={styles.cardMediaRow}>
-                  <TeamAvatar
-                    src={leader.image}
-                    alt={leader.name}
-                    initials={leader.initials}
-                    className={styles.divisionAvatar}
-                  />
-                  <div className={styles.nameBlock}>
-                    <h3 className={styles.divisionCardName}>{leader.name}</h3>
-                    <span className={styles.divisionDept}>
-                      {leader.yearDept}
-                    </span>
+              return (
+                <section
+                  key={leader.id}
+                  className={styles.divisionSection}
+                  style={{
+                    borderTopColor: theme.accent,
+                    background: `linear-gradient(135deg, ${theme.soft}, transparent 72%)`,
+                  } as React.CSSProperties}
+                  aria-labelledby={`division-${leader.divisionCode}`}
+                >
+                  <div className={styles.divisionSectionHeader}>
+                    <div>
+                      <span className={styles.divisionSectionCode}>{leader.divisionCode}</span>
+                      <h3 id={`division-${leader.divisionCode}`} className={styles.divisionFullName}>
+                        {leader.divisionName}
+                      </h3>
+                    </div>
+                    <span className={styles.divisionSectionIndex}>0{index + 1}</span>
                   </div>
-                </div>
 
-                <div className={styles.divisionDetails}>
-                  <h4 className={styles.divisionFullName}>
-                    {leader.divisionName}
-                  </h4>
-                  <p className={styles.divisionDesc}>{leader.desc}</p>
-                </div>
+                  <div className={styles.divisionSectionGrid}>
+                    <article className={styles.divisionCard}>
+                      <div className={styles.cardTop}>
+                        <span className={styles.roleTag}>{leader.role}</span>
+                      </div>
+                      <div className={styles.cardMediaRow}>
+                        <TeamAvatar
+                          src={leader.image}
+                          alt={leader.name}
+                          initials={leader.initials}
+                          className={styles.divisionAvatar}
+                        />
+                        <div className={styles.nameBlock}>
+                          <h3 className={styles.divisionCardName}>{leader.name}</h3>
+                          <span className={styles.divisionDept}>{leader.yearDept}</span>
+                        </div>
+                      </div>
+                      <div className={styles.cardFooter}>
+                        <div className={styles.deliverableWrap}>
+                          <span className={styles.deliverableLabel}>Current Artifact</span>
+                          <span className={styles.deliverableVal}>{leader.deliverable}</span>
+                        </div>
+                        <Link href={`/profile/${leader.id}`} className={styles.divisionLink}>
+                          <span>Artifact · Profile</span>
+                          <span>↗</span>
+                        </Link>
+                      </div>
+                    </article>
 
-                <div className={styles.cardFooter}>
-                  <div className={styles.deliverableWrap}>
-                    <span className={styles.deliverableLabel}>
-                      Current Artifact:
-                    </span>
-                    <span className={styles.deliverableVal}>
-                      {leader.deliverable}
-                    </span>
+                    <article className={styles.scopeCard}>
+                      <div className={styles.scopeBlock}>
+                        <span className={styles.scopeLabel}>This division does</span>
+                        <p>{copy.what}</p>
+                      </div>
+                      <div className={styles.scopeBlock}>
+                        <span className={styles.scopeLabel}>Outside this division</span>
+                        <p>{copy.not}</p>
+                      </div>
+                    </article>
                   </div>
-                  <Link href="/projects" className={styles.divisionLink}>
-                    <span>View artifacts</span>
-                    <span>↗</span>
-                  </Link>
-                </div>
-              </article>
-            ))}
+                </section>
+              );
+            })}
           </div>
         </section>
 

@@ -7,6 +7,9 @@ CREATE TABLE IF NOT EXISTS login_rate_limits (
 CREATE INDEX IF NOT EXISTS login_rate_limits_reset_idx
   ON login_rate_limits (reset_at);
 
+ALTER TABLE public.events
+  ADD COLUMN IF NOT EXISTS registration_url text;
+
 DO $$
 DECLARE
   table_name text;

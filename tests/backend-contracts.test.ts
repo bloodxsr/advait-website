@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseLimit, parseOffset } from "@/lib/query";
 import { createSocialPostSchema } from "@/lib/validators/social-posts";
 import { registerSchema } from "@/lib/validators/auth";
+import { updateProfileSchema } from "@/lib/validators/users";
 
 describe("backend contracts", () => {
   it("bounds and normalizes pagination inputs", () => {
@@ -29,6 +30,16 @@ describe("backend contracts", () => {
       github: "builder",
       divisionSlug: "RED",
       intentNote: "I ship systems.",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("allows profile names and GitHub usernames to be saved", () => {
+    const result = updateProfileSchema.safeParse({
+      name: "Updated Builder Name",
+      github: "@builder",
+      headline: "Systems builder",
     });
 
     expect(result.success).toBe(true);

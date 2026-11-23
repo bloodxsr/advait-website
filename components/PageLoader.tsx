@@ -148,9 +148,8 @@ export function PageLoader() {
         {/* Top Status Header */}
         <div className={styles.topRow}>
           <span className={styles.indexTag}>
-            [SYS / ROUTE PRELOADER]
+            Route preloader
           </span>
-          <span className={styles.metaTag}>2026 CYCLE · RUNTIME V.01</span>
         </div>
 
         {/* Brand Row */}
@@ -162,7 +161,6 @@ export function PageLoader() {
             className={styles.loaderLogoImg}
             decoding="async"
           />
-          <div className={styles.versionBadge}>/V.01</div>
         </div>
 
         {/* Target Destination Block */}

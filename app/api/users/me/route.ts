@@ -36,7 +36,17 @@ export async function PATCH(req: Request) {
     }
 
     const updated = await updateUserProfile(session.userId, result.data);
-    return NextResponse.json({ profile: updated });
+    if (!updated) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const response = NextResponse.json({ profile: updated });
+    response.cookies.set("advait_name", encodeURIComponent(updated.name), {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+      sameSite: "lax",
+    });
+    return response;
   } catch (err: any) {
     if (err.message === "UNAUTHORIZED") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -230,7 +230,7 @@ export function Header() {
             </span>
           </div>
           <span className={styles.dropdownBadge}>
-            {isLoggedIn ? "[VERIFIED]" : `[${String(topLevelRouteCount).padStart(2, "0")} ROUTES]`}
+            {isLoggedIn ? "Verified" : `${topLevelRouteCount} Routes`}
           </span>
         </div>
 
@@ -244,7 +244,7 @@ export function Header() {
             >
               <span className={styles.itemNumber}>01</span>
               <span className={styles.itemLabel}>Educational</span>
-              <span className={styles.itemTag}>[Learning &amp; Work]</span>
+              <span className={styles.itemTag}>Learning &amp; Work</span>
               <span className={`${styles.itemArrow} ${educationalOpen ? styles.itemArrowOpen : ""}`}>⌄</span>
             </button>
             <div className={`${styles.subMenu} ${educationalOpen ? styles.subMenuOpen : ""}`}>
@@ -263,7 +263,7 @@ export function Header() {
                   >
                     <span className={styles.itemNumber}>{String(index + 1).padStart(2, "0")}</span>
                     <span className={styles.itemLabel}>{link.label}</span>
-                    <span className={styles.itemTag}>[{link.tag}]</span>
+                    <span className={styles.itemTag}>{link.tag}</span>
                     <span className={styles.itemArrow}>↗</span>
                   </Link>
                 );
@@ -279,7 +279,7 @@ export function Header() {
             >
               <span className={styles.itemNumber}>02</span>
               <span className={styles.itemLabel}>Community</span>
-              <span className={styles.itemTag}>[Recognition &amp; Archive]</span>
+              <span className={styles.itemTag}>Recognition &amp; Archive</span>
               <span className={`${styles.itemArrow} ${communityOpen ? styles.itemArrowOpen : ""}`}>⌄</span>
             </button>
             <div className={`${styles.subMenu} ${communityOpen ? styles.subMenuOpen : ""}`}>
@@ -298,7 +298,7 @@ export function Header() {
                   >
                     <span className={styles.itemNumber}>{String(index + 1).padStart(2, "0")}</span>
                     <span className={styles.itemLabel}>{link.label}</span>
-                    <span className={styles.itemTag}>[{link.tag}]</span>
+                    <span className={styles.itemTag}>{link.tag}</span>
                     <span className={styles.itemArrow}>↗</span>
                   </Link>
                 );
@@ -319,7 +319,7 @@ export function Header() {
               >
                 <span className={styles.itemNumber}>{String(index + 3).padStart(2, "0")}</span>
                 <span className={styles.itemLabel}>{link.label}</span>
-                <span className={styles.itemTag}>[{link.tag}]</span>
+                <span className={styles.itemTag}>{link.tag}</span>
                 <span className={styles.itemArrow}>↗</span>
               </Link>
             );

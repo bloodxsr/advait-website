@@ -198,7 +198,7 @@ export default function ResourcesPage() {
         <header className={styles.header}>
           <div className={styles.headerTop}>
             <div className={styles.headerIndex}>
-              <span>[00]</span>
+              <span>00</span>
               <span>CURATED VAULT / OPEN SCHOLARSHIP</span>
             </div>
             <div className={styles.headerMeta}>
@@ -206,7 +206,6 @@ export default function ResourcesPage() {
               <span>·</span>
               <span>PEER APPROVED</span>
               <span>·</span>
-              <span>DIR / 2026</span>
             </div>
           </div>
 
@@ -215,8 +214,6 @@ export default function ResourcesPage() {
               <h1 className={styles.title}>RESEARCH VAULT</h1>
               <span className={styles.registered}>®</span>
             </div>
-            <span className={styles.versionTag}>/V.01</span>
-            <span className={styles.yearTag}>(2026)</span>
           </div>
 
           <div className={styles.headerSummaryRow}>
@@ -251,7 +248,7 @@ export default function ResourcesPage() {
           <div className={styles.controlsRow}>
             {/* Search Input */}
             <div className={styles.searchWrap}>
-              <span className={styles.searchPrompt}>[SEARCH] ›</span>
+              <span className={styles.searchPrompt}>Search</span>
               <input
                 ref={searchInputRef}
                 type="text"
@@ -267,7 +264,7 @@ export default function ResourcesPage() {
                   className={styles.clearSearchBtn}
                   aria-label="Clear filter"
                 >
-                  [CLEAR ×]
+                  Clear
                 </button>
               )}
             </div>
@@ -285,7 +282,7 @@ export default function ResourcesPage() {
                     activeTopic === topic ? styles.filterPillActive : ""
                   }`}
                 >
-                  [{topic.toUpperCase()}]
+                  {topic}
                 </button>
               ))}
             </div>
@@ -296,7 +293,7 @@ export default function ResourcesPage() {
         <section className={styles.resourcesSection} aria-label="Curated Syllabi">
           {filteredResources.length === 0 ? (
             <div className={styles.emptyState}>
-              <span className={styles.emptyPrompt}>[LIBRARY EMPTY]</span>
+              <span className={styles.emptyPrompt}>Library empty</span>
               <p className={styles.emptyText}>
                 {search
                   ? `No educational resources match "${search}".`
@@ -322,8 +319,8 @@ export default function ResourcesPage() {
                   {/* Top Meta */}
                   <div className={styles.cardHeader}>
                     <div className={styles.headerBadges}>
-                      <span className={styles.cardNum}>[{item.num}]</span>
-                      <span className={styles.topicBadge}>[{item.topic}]</span>
+                      <span className={styles.cardNum}>{item.num}</span>
+                      <span className={styles.topicBadge}>{item.topic}</span>
                     </div>
                     <span className={styles.recommenderTag}>
                       Rec. by {item.recommender}
@@ -338,7 +335,7 @@ export default function ResourcesPage() {
 
                   {/* Footer Action */}
                   <div className={styles.cardFooter}>
-                    <span className={styles.licenseHint}>[VERIFIED OPEN ACCESS]</span>
+                    <span className={styles.licenseHint}>Verified open access</span>
                     <a
                       href={item.url}
                       target="_blank"
@@ -359,7 +356,7 @@ export default function ResourcesPage() {
         <section className={styles.submissionsSection}>
           <div className={styles.sectionHeader}>
             <div className={styles.sectionIndex}>
-              <span>[02]</span>
+              <span>02</span>
               <span>COMMUNITY RECOMMENDATIONS DOCKET</span>
             </div>
             <div className={styles.statusFilters}>
@@ -372,7 +369,7 @@ export default function ResourcesPage() {
                     submissionsStatus === s ? styles.statusFilterActive : ""
                   }`}
                 >
-                  [{s.toUpperCase()}]
+                  {s}
                 </button>
               ))}
             </div>
@@ -390,7 +387,7 @@ export default function ResourcesPage() {
               {filteredSubmissions.map((sub) => (
                 <div key={sub.id} className={styles.subRow}>
                   <span className={styles.subTitle}>{sub.title}</span>
-                  <span className={styles.subTopic}>[{sub.topic}]</span>
+                  <span className={styles.subTopic}>{sub.topic}</span>
                   <span className={styles.subDate}>{sub.date}</span>
                   <span
                     className={`${styles.statusBadge} ${
@@ -401,7 +398,7 @@ export default function ResourcesPage() {
                         : styles.statusPending
                     }`}
                   >
-                    [{sub.status.toUpperCase()}]
+                    {sub.status}
                   </span>
                 </div>
               ))}
@@ -416,7 +413,7 @@ export default function ResourcesPage() {
           <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHeader}>
               <div className={styles.modalIndex}>
-                <span>[PROPOSE]</span>
+                <span>Propose</span>
                 <span>EDUCATIONAL DISPATCH</span>
               </div>
               <button

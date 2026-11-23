@@ -27,24 +27,24 @@ export function AdvaitIntro({ onComplete }: AdvaitIntroProps) {
     // 02. Glide dispersed glyphs into tight horizontal lockup
     const t1 = setTimeout(() => {
       setAssembled(true);
-    }, 450);
+    }, 260);
 
     // 03. Once filled & assembled, smoothly scale & dissolve into background
     const t2 = setTimeout(() => {
       setIsZooming(true);
       document.body.removeAttribute("data-intro-active");
-    }, 1350);
+    }, 620);
 
     // 04. Fade out overlay
     const t3 = setTimeout(() => {
       setIsExiting(true);
-    }, 1850);
+    }, 760);
 
     // 05. Unmount overlay completely
     const t4 = setTimeout(() => {
       setIsVisible(false);
       onComplete?.();
-    }, 2250);
+    }, 900);
 
     return () => {
       clearTimeout(t0);

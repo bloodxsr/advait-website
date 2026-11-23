@@ -1158,3 +1158,10 @@
     padding: 24px;
   }
 }
+
+.headerSummaryRow,
+.headerSummary,
+.versionTag,
+.yearTag {
+  display: none;
+}

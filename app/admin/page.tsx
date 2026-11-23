@@ -130,7 +130,7 @@ interface SubtopicRecord {
   slug: string;
 }
 
-type AdminTab = "queue" | "projects" | "blogs" | "social" | "resources" | "members";
+type AdminTab = "queue" | "projects" | "builders" | "social" | "resources" | "members";
 type SocialSubTab = "all" | "photo" | "events" | "news" | "gallery";
 
 export default function AdminPage() {
@@ -692,7 +692,7 @@ export default function AdminPage() {
             className={`${styles.tabBtn} ${activeTab === "queue" ? styles.tabActive : ""}`}
             onClick={() => setActiveTab("queue")}
           >
-            <span>[01] CENTRAL APPROVALS</span>
+            <span>Central approvals</span>
             <span className={`${styles.tabPill} ${pendingItems.length > 0 ? styles.tabPillAlert : ""}`}>
               {pendingItems.length}
             </span>
@@ -703,16 +703,16 @@ export default function AdminPage() {
             className={`${styles.tabBtn} ${activeTab === "projects" ? styles.tabActive : ""}`}
             onClick={() => setActiveTab("projects")}
           >
-            <span>[02] PROJECTS</span>
+            <span>Projects</span>
             <span className={styles.tabPill}>{projectsList.length}</span>
           </button>
 
           <button
             type="button"
-            className={`${styles.tabBtn} ${activeTab === "blogs" ? styles.tabActive : ""}`}
-            onClick={() => setActiveTab("blogs")}
+            className={`${styles.tabBtn} ${activeTab === "builders" ? styles.tabActive : ""}`}
+            onClick={() => setActiveTab("builders")}
           >
-            <span>[03] HALL OF FLAMES</span>
+            <span>Hall of Builders</span>
             <span className={styles.tabPill}>{postsList.length}</span>
           </button>
 
@@ -721,7 +721,7 @@ export default function AdminPage() {
             className={`${styles.tabBtn} ${activeTab === "social" ? styles.tabActive : ""}`}
             onClick={() => setActiveTab("social")}
           >
-            <span>[04] ADVAIT SOCIAL</span>
+            <span>Advait Social</span>
             <span className={styles.tabPill}>{socialPostsList.length + eventsList.length}</span>
           </button>
 
@@ -730,7 +730,7 @@ export default function AdminPage() {
             className={`${styles.tabBtn} ${activeTab === "resources" ? styles.tabActive : ""}`}
             onClick={() => setActiveTab("resources")}
           >
-            <span>[05] RESOURCES</span>
+            <span>Resources</span>
             <span className={styles.tabPill}>{resourcesList.length}</span>
           </button>
 
@@ -739,7 +739,7 @@ export default function AdminPage() {
             className={`${styles.tabBtn} ${activeTab === "members" ? styles.tabActive : ""}`}
             onClick={() => setActiveTab("members")}
           >
-            <span>[06] MEMBERS &amp; KARMA</span>
+            <span>Members &amp; points</span>
             <span className={styles.tabPill}>{membersList.length}</span>
           </button>
         </nav>
@@ -988,8 +988,8 @@ export default function AdminPage() {
           </section>
         )}
 
-        {/* ── 07. TAB 3: Hall of Flames (Blog Management) ──────────────────── */}
-        {activeTab === "blogs" && (
+        {/* ── 07. TAB 3: Hall of Builders ──────────────────────────────────── */}
+        {activeTab === "builders" && (
           <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
             <div className={styles.controlsBar}>
               <div className={styles.searchBox}>

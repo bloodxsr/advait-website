@@ -4,6 +4,10 @@ export const httpUrlSchema = z
   .string()
   .url("Must be a valid URL")
   .refine((value) => {
-    const protocol = new URL(value).protocol;
-    return protocol === "http:" || protocol === "https:";
+    try {
+      const protocol = new URL(value).protocol;
+      return protocol === "http:" || protocol === "https:";
+    } catch {
+      return false;
+    }
   }, "Only HTTP and HTTPS URLs are allowed");

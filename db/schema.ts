@@ -295,6 +295,7 @@ export const events = pgTable(
     description: text("description"),
     kind: text("kind").default("event").notNull(), // 'event' | 'news' | 'salon'
     imageUrl: text("image_url"),
+    registrationUrl: text("registration_url"),
     location: text("location"),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }),

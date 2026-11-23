@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk, Outfit } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk, Outfit, Poppins } from "next/font/google";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { SmoothScroll } from "@/components/SmoothScroll";
 import { AmbientBackground } from "@/components/AmbientBackground";
 import { PageLoader } from "@/components/PageLoader";
-import "lenis/dist/lenis.css";
 import "./globals.css";
 
 const inter = Inter({
@@ -29,6 +27,13 @@ const jetBrains = JetBrains_Mono({
 const outfit = Outfit({
   subsets: ["latin"],
   variable: "--font-brand",
+  display: "swap",
+});
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  variable: "--font-poppins",
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -88,10 +93,9 @@ export default function RootLayout({
       <head>
       </head>
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} ${jetBrains.variable} ${outfit.variable}`}
+        className={`${inter.variable} ${spaceGrotesk.variable} ${jetBrains.variable} ${outfit.variable} ${poppins.variable}`}
       >
         <PageLoader />
-        <SmoothScroll />
         <AmbientBackground />
         <Header />
         {children}

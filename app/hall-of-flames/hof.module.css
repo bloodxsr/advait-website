@@ -814,6 +814,14 @@
   color: #ffffff;
 }
 
+.headerSummaryRow,
+.headerSummary,
+.summaryParagraph,
+.versionTag,
+.yearTag {
+  display: none;
+}
+
 .adminDirectBadge {
   font-family: var(--font-mono);
   font-size: 11px;

@@ -22,7 +22,7 @@ const ALL_CONTENT_TYPES: ContentTypeOption[] = [
   {
     id: "event",
     num: "01",
-    tag: "[SALON]",
+    tag: "Salon",
     label: "Event / Salon",
     desc: "Architecture salons, hackathons & keynotes with interactive live countdown.",
     adminOnly: true,
@@ -30,7 +30,7 @@ const ALL_CONTENT_TYPES: ContentTypeOption[] = [
   {
     id: "news",
     num: "02",
-    tag: "[NEWS]",
+    tag: "News",
     label: "Official News",
     desc: "Permanent news archive dispatches, protocol updates & announcements.",
     adminOnly: true,
@@ -38,7 +38,7 @@ const ALL_CONTENT_TYPES: ContentTypeOption[] = [
   {
     id: "photo",
     num: "03",
-    tag: "[PHOTO]",
+    tag: "Photo",
     label: "Photo Post",
     desc: "Single high-fidelity visual drop, design essay snapshot, culture highlight.",
     adminOnly: true,
@@ -46,7 +46,7 @@ const ALL_CONTENT_TYPES: ContentTypeOption[] = [
   {
     id: "gallery",
     num: "04",
-    tag: "[GALLERY]",
+    tag: "Gallery",
     label: "Photo Gallery",
     desc: "Multi-photo curated album with thumbnail grid & division tags.",
     adminOnly: true,
@@ -54,15 +54,15 @@ const ALL_CONTENT_TYPES: ContentTypeOption[] = [
   {
     id: "blog",
     num: "05",
-    tag: "[ESSAY]",
-    label: "Technical Essay",
-    desc: "Hall of Flames markdown deep dives with code fences & image embeds.",
+    tag: "Essay",
+    label: "Hall of Builders",
+    desc: "Share a project story, Hacknight recap, or useful lesson.",
     adminOnly: false,
   },
   {
     id: "project",
     num: "06",
-    tag: "[ARTIFACT]",
+    tag: "Artifact",
     label: "Open Artifact",
     desc: "Repositories, developer tooling, and collective infrastructure.",
     adminOnly: false,
@@ -70,7 +70,7 @@ const ALL_CONTENT_TYPES: ContentTypeOption[] = [
   {
     id: "resource",
     num: "07",
-    tag: "[TOOL]",
+    tag: "Tool",
     label: "Resource / Tool",
     desc: "Curate papers, developer libraries, or architecture frameworks.",
     adminOnly: false,
@@ -97,6 +97,7 @@ export default function PublishStudioPage() {
     startsAt: new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 16),
     endsAt: "",
     imageUrl: "",
+    registrationUrl: "",
     description: "",
   });
 
@@ -315,6 +316,7 @@ export default function PublishStudioPage() {
             endsAt: eventData.endsAt ? new Date(eventData.endsAt).toISOString() : undefined,
             status: "upcoming",
             imageUrl: eventData.imageUrl || undefined,
+            registrationUrl: eventData.registrationUrl || undefined,
           }),
         });
 
@@ -542,7 +544,7 @@ export default function PublishStudioPage() {
       <main className={styles.page}>
         <div className={styles.container}>
           <div style={{ textAlign: "center", padding: "80px 20px", color: "#a1a1aa", fontFamily: "var(--font-mono)", fontSize: "12px" }}>
-            [AUTHENTICATING BUILDER SESSION...]
+            Authenticating builder session
           </div>
         </div>
       </main>
@@ -556,13 +558,8 @@ export default function PublishStudioPage() {
       <div className={styles.container}>
         {/* ── 01. Studio Header ────────────────────────────────────────────── */}
         <header className={styles.headerBlock}>
-          <span className={styles.preHeading}>[UNIFIED PUBLISHING ENGINE]</span>
+          <span className={styles.preHeading}>Publishing</span>
           <h1 className={styles.mainHeading}>ADVAIT CREATOR STUDIO</h1>
-          <p className={styles.subHeading}>
-            {isAdmin
-              ? "Full architect publishing terminal for technical salons, official announcements, photo albums, essays, and open-source artifacts."
-              : "Submit technical essays, open-source repositories, and developer resources to the Advait Collective."}
-          </p>
         </header>
 
         {/* ── 02. Content Type Selector Grid (Role-Filtered) ──────────────── */}
@@ -583,7 +580,6 @@ export default function PublishStudioPage() {
               >
                 <div className={styles.typeTop}>
                   <span className={styles.typeTag}>{t.tag}</span>
-                  <span className={styles.typeNum}>[{t.num}]</span>
                 </div>
                 <div>
                   <span className={styles.typeLabel}>{t.label}</span>
@@ -597,7 +593,7 @@ export default function PublishStudioPage() {
         {/* ── 03. Form Workspace ───────────────────────────────────────────── */}
         {successResult ? (
           <div className={styles.successOverlay}>
-            <span className={styles.successTag}>[SUCCESS]</span>
+            <span className={styles.successTag}>Success</span>
             <h2 className={styles.successTitle}>Dispatch Published Successfully</h2>
             <p className={styles.successDesc}>
               &quot;{successResult.title}&quot; has been processed. {successResult.message}
@@ -671,6 +667,17 @@ export default function PublishStudioPage() {
                     />
                   </div>
 
+                  <div className={styles.formFieldFull}>
+                    <label className={styles.label}>Register for Docket / Form Link</label>
+                    <input
+                      type="url"
+                      placeholder="https://forms.example.com/your-event-registration"
+                      value={eventData.registrationUrl}
+                      onChange={(e) => setEventData({ ...eventData, registrationUrl: e.target.value })}
+                      className={styles.input}
+                    />
+                  </div>
+
                   <div className={styles.formField}>
                     <label className={styles.label}>
                       <span>Starts At</span>
@@ -723,7 +730,7 @@ export default function PublishStudioPage() {
                       onChange={handleFileInputChange}
                       className={styles.fileInputHidden}
                     />
-                    <span className={styles.dropzoneTag}>[DROP BANNER IMAGE]</span>
+                    <span className={styles.dropzoneTag}>Drop banner image</span>
                     <span className={styles.dropzonePrompt}>
                       {uploadingImage ? "Uploading to storage..." : "Drag and drop cover banner, or click to browse"}
                     </span>
@@ -741,7 +748,7 @@ export default function PublishStudioPage() {
                           className={styles.removeImageBtn}
                           title="Remove image"
                         >
-                          [REMOVE]
+                          Remove
                         </button>
                       </div>
                     </div>
@@ -799,7 +806,7 @@ export default function PublishStudioPage() {
                     <label className={styles.label}>Archival Status</label>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", height: "42px" }}>
                       <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "#38bdf8", fontWeight: 700 }}>
-                        [PERMANENT NEWS ARCHIVE — ALWAYS PRESERVED]
+                        Permanent news archive
                       </span>
                     </div>
                   </div>
@@ -836,7 +843,7 @@ export default function PublishStudioPage() {
                       onChange={handleFileInputChange}
                       className={styles.fileInputHidden}
                     />
-                    <span className={styles.dropzoneTag}>[DROP BANNER]</span>
+                    <span className={styles.dropzoneTag}>Drop banner</span>
                     <span className={styles.dropzonePrompt}>
                       {uploadingImage ? "Uploading banner..." : "Drag and drop news banner image, or click to browse"}
                     </span>
@@ -852,7 +859,7 @@ export default function PublishStudioPage() {
                           onClick={() => setNewsData({ ...newsData, imageUrl: "" })}
                           className={styles.removeImageBtn}
                         >
-                          [REMOVE]
+                          Remove
                         </button>
                       </div>
                     </div>
@@ -929,7 +936,7 @@ export default function PublishStudioPage() {
                         onChange={handleFileInputChange}
                         className={styles.fileInputHidden}
                       />
-                      <span className={styles.dropzoneTag}>[DROP PHOTOGRAPH]</span>
+                      <span className={styles.dropzoneTag}>Drop photograph</span>
                       <span className={styles.dropzonePrompt}>
                         {uploadingImage ? "Uploading high-res photo..." : "Drop single photograph here, or click to browse"}
                       </span>
@@ -946,7 +953,7 @@ export default function PublishStudioPage() {
                             onClick={() => setPhotoData({ ...photoData, imageUrl: "" })}
                             className={styles.removeImageBtn}
                           >
-                            [REMOVE]
+                            Remove
                           </button>
                         </div>
                       </div>
@@ -1025,7 +1032,7 @@ export default function PublishStudioPage() {
                         onChange={handleFileInputChange}
                         className={styles.fileInputHidden}
                       />
-                      <span className={styles.dropzoneTag}>[DROP ALBUM PHOTOS]</span>
+                      <span className={styles.dropzoneTag}>Drop album photos</span>
                       <span className={styles.dropzonePrompt}>
                         {uploadingImage ? "Uploading photographs..." : "Drop multiple pictures here to create album"}
                       </span>
@@ -1049,7 +1056,7 @@ export default function PublishStudioPage() {
                               className={styles.removeImageBtn}
                               title="Delete photo"
                             >
-                              [REMOVE]
+                              Remove
                             </button>
                           </div>
                         ))}
@@ -1164,7 +1171,7 @@ export default function PublishStudioPage() {
                       onChange={handleFileInputChange}
                       className={styles.fileInputHidden}
                     />
-                    <span className={styles.dropzoneTag}>[DROP COVER BANNER]</span>
+                    <span className={styles.dropzoneTag}>Drop cover banner</span>
                     <span className={styles.dropzonePrompt}>
                       {uploadingImage ? "Uploading cover..." : "Drop essay cover banner or click to browse"}
                     </span>
@@ -1180,7 +1187,7 @@ export default function PublishStudioPage() {
                           onClick={() => setBlogData({ ...blogData, coverImageUrl: "" })}
                           className={styles.removeImageBtn}
                         >
-                          [REMOVE]
+                          Remove
                         </button>
                       </div>
                     </div>
@@ -1200,7 +1207,7 @@ export default function PublishStudioPage() {
                       className={styles.toolbarBtn}
                       style={{ color: previewMarkdown ? "#c084fc" : "#a1a1aa" }}
                     >
-                      {previewMarkdown ? "[EDIT MARKDOWN]" : "[LIVE PREVIEW]"}
+                      {previewMarkdown ? "Edit Markdown" : "Live Preview"}
                     </button>
                   </div>
 
@@ -1425,8 +1432,8 @@ export default function PublishStudioPage() {
             <footer className={styles.formFooter}>
               <span className={styles.footerNote}>
                 {isAdmin
-                  ? "[DIRECT PUBLISH MODE — All fields write directly to production database]"
-                  : "[PEER REVIEW MODE — Submissions enter Admin Docket. Earn Karma upon approval]"}
+                  ? "Direct publish — changes appear immediately"
+                  : "Review mode — submissions enter the admin queue"}
               </span>
 
               <div className={styles.footerActions}>
@@ -1434,7 +1441,7 @@ export default function PublishStudioPage() {
                   type="button"
                   onClick={() => {
                     if (confirm("Reset current form fields?")) {
-                      if (selectedType === "event") setEventData({ title: "", kind: "salon", location: "Main Auditorium & Online Discord Stage", startsAt: new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 16), endsAt: "", imageUrl: "", description: "" });
+                      if (selectedType === "event") setEventData({ title: "", kind: "salon", location: "Main Auditorium & Online Discord Stage", startsAt: new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 16), endsAt: "", imageUrl: "", registrationUrl: "", description: "" });
                       if (selectedType === "news") setNewsData({ title: "", excerpt: "", body: "", division: "RED", imageUrl: "", isPinned: true });
                       if (selectedType === "photo") setPhotoData({ title: "", caption: "", divisionId: "", imageUrl: "" });
                       if (selectedType === "gallery") setGalleryData({ title: "", caption: "", divisionId: "", imageUrls: [] });

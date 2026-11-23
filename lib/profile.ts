@@ -28,6 +28,7 @@ export interface BlogPostItem {
 }
 
 export interface UserProfile {
+  role?: "user" | "admin";
   name: string;
   email: string;
   headline: string;
@@ -48,6 +49,7 @@ export interface UserProfile {
 }
 
 export const DEFAULT_PROFILE: UserProfile = {
+  role: "user",
   name: "Verified Member",
   email: "member@advait.collective",
   headline: "Advait Collective Member",

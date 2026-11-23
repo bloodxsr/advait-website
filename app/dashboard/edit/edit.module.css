@@ -5,7 +5,7 @@
 .editPage {
   min-height: 100vh;
   padding: 80px max(24px, 3.5vw) 120px;
-  background: #000000;
+  background: #080808;
   color: #ffffff;
   position: relative;
   z-index: 1;
@@ -37,7 +37,7 @@
 }
 
 .backLink {
-  color: #0a84ff;
+  color: #c084fc;
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
@@ -66,6 +66,24 @@
   line-height: 1.5;
 }
 
+.subtitle {
+  display: none;
+}
+
+.adminBadge {
+  align-self: flex-start;
+  padding: 4px 9px;
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  border-radius: 4px;
+  background: rgba(168, 85, 247, 0.12);
+  color: #d8b4fe;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .headerRight {
   display: flex;
   align-items: center;
@@ -75,7 +93,7 @@
 
 .cancelBtn {
   padding: 9px 18px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: transparent;
   border: 1px solid rgba(84, 84, 88, 0.45);
   color: rgba(235, 235, 245, 0.75);
@@ -93,10 +111,10 @@
 
 .saveBtn {
   padding: 9px 22px;
-  border-radius: 10px;
-  background: #0a84ff;
+  border-radius: 6px;
+  background: #c084fc;
   border: none;
-  color: #ffffff;
+  color: #080808;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -104,7 +122,7 @@
 }
 
 .saveBtn:hover {
-  background: #0071e3;
+  background: #ffffff;
   transform: translateY(-1px);
 }
 
@@ -117,11 +135,9 @@
 
 .card {
   padding: 28px 32px;
-  background: rgba(24, 24, 27, 0.7);
-  border: 1px solid rgba(84, 84, 88, 0.35);
-  border-radius: 20px;
-  backdrop-filter: blur(25px);
-  -webkit-backdrop-filter: blur(25px);
+  background: rgba(14, 14, 19, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -225,7 +241,7 @@
 .fieldHalf select,
 .fieldFull textarea {
   padding: 11px 15px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: rgba(18, 18, 20, 0.85);
   border: 1px solid rgba(84, 84, 88, 0.4);
   color: #ffffff;
@@ -239,8 +255,8 @@
 .fieldHalf input:focus,
 .fieldHalf select:focus,
 .fieldFull textarea:focus {
-  border-color: #0a84ff;
-  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.2);
+  border-color: #c084fc;
+  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.16);
 }
 
 /* ── Tags / Skills ───────────────────────────────────────────────────────── */
@@ -257,9 +273,9 @@
   gap: 6px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(10, 132, 255, 0.14);
-  border: 1px solid rgba(10, 132, 255, 0.35);
-  color: #5ac8fa;
+  background: rgba(168, 85, 247, 0.14);
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  color: #d8b4fe;
   font-size: 12.5px;
   font-weight: 500;
 }
@@ -307,8 +323,9 @@
 }
 
 .addTagBtn:hover {
-  background: #0a84ff;
-  border-color: #0a84ff;
+  background: #c084fc;
+  border-color: #c084fc;
+  color: #080808;
 }
 
 .quickTagsGroup {
@@ -337,8 +354,8 @@
 }
 
 .quickTagBtn:hover {
-  background: rgba(10, 132, 255, 0.2);
-  border-color: #0a84ff;
+  background: rgba(168, 85, 247, 0.2);
+  border-color: #c084fc;
   color: #ffffff;
 }
 
@@ -346,9 +363,9 @@
 .addItemBtn {
   padding: 6px 14px;
   border-radius: 8px;
-  background: rgba(10, 132, 255, 0.15);
-  border: 1px solid rgba(10, 132, 255, 0.35);
-  color: #0a84ff;
+  background: rgba(168, 85, 247, 0.15);
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  color: #d8b4fe;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -356,8 +373,8 @@
 }
 
 .addItemBtn:hover {
-  background: #0a84ff;
-  color: #ffffff;
+  background: #c084fc;
+  color: #080808;
 }
 
 .itemsList {
@@ -418,7 +435,7 @@
 }
 
 .itemExternalLink {
-  color: #0a84ff;
+  color: #d8b4fe;
   font-size: 11.5px;
   text-decoration: none;
   font-family: var(--font-mono);
@@ -453,7 +470,7 @@
   padding: 20px;
   background: rgba(28, 28, 30, 0.7);
   border: 1px solid rgba(84, 84, 88, 0.4);
-  border-radius: 14px;
+  border-radius: 8px;
   margin-top: 8px;
 }
 
@@ -479,11 +496,9 @@
   left: 50%;
   transform: translateX(-50%);
   width: min(640px, calc(100vw - 32px));
-  background: rgba(24, 24, 28, 0.88);
-  border: 1px solid rgba(84, 84, 88, 0.48);
-  border-radius: 999px;
-  backdrop-filter: blur(35px) saturate(180%);
-  -webkit-backdrop-filter: blur(35px) saturate(180%);
+  background: rgba(14, 14, 19, 0.96);
+  border: 1px solid rgba(192, 132, 252, 0.28);
+  border-radius: 10px;
   box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
   padding: 8px 10px 8px 22px;
   z-index: 60;

@@ -827,3 +827,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+.headerSummaryRow,
+.headerSummary,
+.versionTag,
+.yearTag {
+  display: none;
+}

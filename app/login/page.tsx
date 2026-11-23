@@ -166,7 +166,7 @@ function AuthGateway() {
         <div className={styles.header}>
           <div className={styles.headerTop}>
             <span className={styles.headerIndex}>
-              {mode === "signin" ? "[00] OPERATOR AUTHENTICATION" : "[00] ADMISSIONS & INTERVIEWS"}
+              {mode === "signin" ? "Member Sign In" : "Admissions & Interviews"}
             </span>
             <span className={styles.headerMeta}>SEASON // 2026</span>
           </div>
@@ -182,7 +182,6 @@ function AuthGateway() {
                 decoding="async"
               />
             </Link>
-            <span className={styles.versionTag}>/V.01</span>
           </div>
 
           <h1 className={styles.title}>
@@ -214,7 +213,7 @@ function AuthGateway() {
             }`}
             onClick={() => setMode("signin")}
           >
-            <span className={styles.tabNum}>[01]</span>
+            <span className={styles.tabNum}>01</span>
             <span>MEMBER SIGN IN</span>
           </button>
           <button
@@ -226,7 +225,7 @@ function AuthGateway() {
             }`}
             onClick={() => setMode("join")}
           >
-            <span className={styles.tabNum}>[02]</span>
+            <span className={styles.tabNum}>02</span>
             <span>JOIN / REGISTER</span>
           </button>
         </div>
@@ -237,7 +236,7 @@ function AuthGateway() {
             {/* Error Message */}
             {errorMsg && (
               <div style={{ color: "#ef4444", fontSize: "12.5px", fontFamily: "var(--font-mono)", textAlign: "center", padding: "8px", background: "rgba(239, 68, 68, 0.1)", borderRadius: "6px", border: "1px solid rgba(239, 68, 68, 0.3)" }}>
-                [ERROR] {errorMsg}
+                Error: {errorMsg}
               </div>
             )}
 
@@ -357,7 +356,7 @@ function AuthGateway() {
                   You are registered on the interview waitlist.
                 </h3>
                 <p className={styles.submittedDesc}>
-                  Thank you, <strong>{fullName || "Builder"}</strong>. Your application for <strong>[{division}]</strong> has been recorded in the Advait admissions registry. We will contact you at <strong>{joinEmail || "your email"}</strong> as soon as the interview slots open.
+                  Thank you, <strong>{fullName || "Builder"}</strong>. Your application for <strong>{division}</strong> has been recorded in the Advait admissions registry. We will contact you at <strong>{joinEmail || "your email"}</strong> as soon as the interview slots open.
                 </p>
                 <div className={styles.submittedActions}>
                   <Link href="/projects" className={styles.submittedPrimaryBtn}>
@@ -478,7 +477,7 @@ function AuthGateway() {
                     >
                       {DIVISIONS.map((d) => (
                         <option key={d.code} value={d.code}>
-                          [{d.code}] — {d.name}
+                          {d.code} — {d.name}
                         </option>
                       ))}
                     </select>

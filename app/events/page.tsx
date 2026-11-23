@@ -24,6 +24,7 @@ interface EventItem {
   status: "upcoming" | "past" | "news";
   actionText: string;
   imageUrls?: string[];
+  registrationUrl?: string | null;
 }
 
 interface SocialChannel {
@@ -123,6 +124,7 @@ export default function EventsPage() {
     endsAt: "",
     status: "upcoming" as "upcoming" | "completed",
     imageUrl: "",
+    registrationUrl: "",
   });
 
   // Verify Admin Session
@@ -170,6 +172,7 @@ export default function EventsPage() {
           endsAt: newEvent.endsAt ? new Date(newEvent.endsAt).toISOString() : undefined,
           status: newEvent.status,
           imageUrl: newEvent.imageUrl || undefined,
+          registrationUrl: newEvent.registrationUrl || undefined,
         }),
       });
 
@@ -184,6 +187,7 @@ export default function EventsPage() {
           endsAt: "",
           status: "upcoming",
           imageUrl: "",
+          registrationUrl: "",
         });
         // Reload events list
         loadEventsAndSocials();
@@ -240,6 +244,7 @@ export default function EventsPage() {
             time: "6:00 PM IST",
             venue: e.location || "Online & Main Campus",
             desc: e.description || "Advait technical salon and collective gathering.",
+            registrationUrl: e.registrationUrl,
             status,
             actionText: status === "past" ? "View archive ↗" : "RSVP for session ↗",
           });
@@ -305,6 +310,7 @@ export default function EventsPage() {
           venue: firstSalon.venue || "Main Campus Auditorium",
           desc: firstSalon.desc,
           link: "#rsvp",
+          registrationUrl: firstSalon.registrationUrl,
         });
       } else {
         setFeaturedSalon(null);
@@ -375,9 +381,9 @@ export default function EventsPage() {
     <article key={ev.id} className={styles.eventCard}>
       <div className={styles.cardTop}>
         <div className={styles.cardBadges}>
-          <span className={styles.cardNum}>[{ev.num}]</span>
-          <span className={styles.divPill}>[{ev.division}]</span>
-          <span className={styles.typeBadge}>[{ev.typeLabel}]</span>
+          <span className={styles.cardNum}>{ev.num}</span>
+          <span className={styles.divPill}>{ev.division}</span>
+          <span className={styles.typeBadge}>{ev.typeLabel}</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "4px" }}>
           <span className={styles.dateStamp}>{ev.date}</span>
@@ -427,7 +433,18 @@ export default function EventsPage() {
               ? "○ ARCHIVED PROCEEDINGS"
               : "◆ OFFICIAL DISPATCH"}
         </span>
-        <span className={styles.cardAction}>{ev.actionText}</span>
+        {ev.registrationUrl ? (
+          <a
+            href={ev.registrationUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.cardAction}
+          >
+            Register for Docket →
+          </a>
+        ) : (
+          <span className={styles.cardAction}>{ev.actionText}</span>
+        )}
       </div>
     </article>
   );
@@ -468,11 +485,10 @@ export default function EventsPage() {
         <header className={styles.header}>
           <div className={styles.headerTop}>
             <div className={styles.headerIndex}>
-              <span>[00]</span>
+              <span>00</span>
               <span>CALENDAR &amp; SALONS / ARCHIVE</span>
             </div>
             <div className={styles.headerMeta}>
-              <span>DIR / 2026</span>
             </div>
           </div>
 
@@ -481,8 +497,6 @@ export default function EventsPage() {
               <h1 className={styles.title}>ADVAIT&apos;S SOCIAL</h1>
               <span className={styles.registered}>®</span>
             </div>
-            <span className={styles.versionTag}>/V.01</span>
-            <span className={styles.yearTag}>(2026)</span>
           </div>
 
           <div className={styles.headerSummaryRow}>
@@ -522,8 +536,8 @@ export default function EventsPage() {
             <div className={styles.featuredCard}>
               <div className={styles.featuredTopRow}>
                 <div className={styles.featuredBadges}>
-                  <span className={styles.featuredPill}>[FEATURED SALON]</span>
-                  <span className={styles.divTag}>[{featuredSalon.division}]</span>
+                  <span className={styles.featuredPill}>Featured Salon</span>
+                  <span className={styles.divTag}>{featuredSalon.division}</span>
                 </div>
                 <span className={styles.countdownBadge}>● LIVE REGISTRATION OPEN</span>
               </div>
@@ -559,14 +573,26 @@ export default function EventsPage() {
               </div>
 
               <div className={styles.featuredActions}>
-                <button
-                  type="button"
-                  onClick={handleRsvp}
-                  className={styles.rsvpBtn}
-                >
-                  <span>{rsvpSuccess ? "RSVP REGISTERED ON DOCKET" : "RSVP FOR THIS TECHNICAL SALON"}</span>
-                  <span>→</span>
-                </button>
+                {featuredSalon.registrationUrl ? (
+                  <a
+                    href={featuredSalon.registrationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.rsvpBtn}
+                  >
+                    <span>Register for Docket</span>
+                    <span>→</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleRsvp}
+                    className={styles.rsvpBtn}
+                  >
+                    <span>{rsvpSuccess ? "Registration request sent" : "Register for Docket"}</span>
+                    <span>→</span>
+                  </button>
+                )}
                 <a
                   href="https://discord.com"
                   target="_blank"
@@ -585,7 +611,7 @@ export default function EventsPage() {
           <div className={styles.controlsRow}>
             {/* Search Input */}
             <div className={styles.searchWrap}>
-              <span className={styles.searchPrompt}>[SEARCH] ›</span>
+              <span className={styles.searchPrompt}>Search</span>
               <input
                 type="text"
                 placeholder="Search salons by topic, date, or division..."
@@ -600,7 +626,7 @@ export default function EventsPage() {
                   className={styles.clearSearchBtn}
                   aria-label="Clear filter"
                 >
-                  [CLEAR ×]
+                  Clear
                 </button>
               )}
             </div>
@@ -615,7 +641,7 @@ export default function EventsPage() {
                 className={`${styles.filterPill} ${filter === "all" ? styles.filterPillActive : ""
                   }`}
               >
-                [ALL GATHERINGS]
+                All Gatherings
               </button>
               <button
                 type="button"
@@ -625,7 +651,7 @@ export default function EventsPage() {
                 className={`${styles.filterPill} ${filter === "upcoming" ? styles.filterPillActive : ""
                   }`}
               >
-                [UPCOMING SALONS]
+                Upcoming
               </button>
               <button
                 type="button"
@@ -635,7 +661,7 @@ export default function EventsPage() {
                 className={`${styles.filterPill} ${filter === "past" ? styles.filterPillActive : ""
                   }`}
               >
-                [ARCHIVED REVIEWS]
+                Archived
               </button>
               <button
                 type="button"
@@ -645,7 +671,7 @@ export default function EventsPage() {
                 className={`${styles.filterPill} ${filter === "news" ? styles.filterPillActive : ""
                   }`}
               >
-                [DISPATCHES &amp; NEWS]
+                News
               </button>
               <button
                 type="button"
@@ -655,7 +681,7 @@ export default function EventsPage() {
                 className={`${styles.filterPill} ${filter === "gallery" ? styles.filterPillActive : ""
                   }`}
               >
-                [GALLERY &amp; PHOTOS]
+                Gallery & Photos
               </button>
               <button
                 type="button"
@@ -665,7 +691,7 @@ export default function EventsPage() {
                 className={`${styles.filterPill} ${filter === "socials" ? styles.filterPillActive : ""
                   }`}
               >
-                [COMMUNITY &amp; SOCIALS]
+                Community
               </button>
             </div>
           </div>
@@ -675,7 +701,7 @@ export default function EventsPage() {
         <section className={styles.eventsGridSection} aria-label="Events, News, and Galleries">
           {filteredEvents.length === 0 ? (
             <div className={styles.emptyState}>
-              <span className={styles.emptyPrompt}>[NO SESSIONS FOUND]</span>
+              <span className={styles.emptyPrompt}>No sessions found</span>
               <p className={styles.emptyText}>
                 {search
                   ? `No content matches your search "${search}".`
@@ -902,6 +928,17 @@ export default function EventsPage() {
                       className={styles.modalInput}
                     />
                   </div>
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label className={styles.formLabel}>Register for Docket / Form URL</label>
+                  <input
+                    type="url"
+                    placeholder="https://forms.example.com/event-registration"
+                    value={newEvent.registrationUrl}
+                    onChange={(e) => setNewEvent({ ...newEvent, registrationUrl: e.target.value })}
+                    className={styles.modalInput}
+                  />
                 </div>
 
                 {/* Cover Image Upload / Attachment */}

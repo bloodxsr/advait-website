@@ -1762,3 +1762,204 @@
   background: #f5f7ff;
   color: #101329;
 }
+
+.headerSummaryRow,
+.headerSummary,
+.versionTag,
+.yearTag {
+  display: none;
+}
+
+/* ── Broadcast Desk Edition: final Social visual system ─────────────────── */
+.page {
+  background:
+    radial-gradient(circle at 78% 8%, rgba(70, 110, 255, 0.16), transparent 26rem),
+    linear-gradient(135deg, #11141a 0%, #171a21 58%, #0d1015 100%);
+  color: #edf1f7;
+}
+
+.container {
+  gap: 32px;
+}
+
+.header,
+.featuredCard,
+.controlsSection,
+.contentSection,
+.socialsSection,
+.proposeCard,
+.eventCard,
+.emptyState {
+  border-color: rgba(151, 174, 204, 0.22);
+  box-shadow: 0 18px 55px rgba(3, 6, 12, 0.28);
+}
+
+.header,
+.featuredCard,
+.controlsSection,
+.contentSection,
+.socialsSection,
+.eventCard,
+.emptyState {
+  background: rgba(26, 30, 38, 0.96);
+}
+
+.headerIndex,
+.headerMeta,
+.statLabel,
+.featuredDesc,
+.eventDescText,
+.timeVenueRow,
+.emptyText,
+.contentSectionIndex,
+.socialsLabel,
+.socialsSubtitle,
+.socialDesc,
+.socialHandle,
+.socialMetric {
+  color: #aab5c4;
+}
+
+.headerIndex span:first-child,
+.registered,
+.contentSectionIndex span:first-child,
+.socialsIndex,
+.emptyPrompt {
+  color: #8ddc65;
+}
+
+.title,
+.yearTag,
+.contentSectionTitle,
+.socialsTitle,
+.eventHeading,
+.featuredHeading,
+.statNum {
+  color: #f4f7fb;
+}
+
+.jumpSocialsLink,
+.filterPill {
+  border-color: #536f9c;
+  background: #202732;
+  color: #dce7f6;
+}
+
+.jumpSocialsLink:hover,
+.filterPill:hover,
+.filterPillActive {
+  border-color: #8ddc65;
+  background: #8ddc65;
+  color: #10151a;
+}
+
+.featuredCard {
+  background:
+    linear-gradient(120deg, rgba(29, 35, 46, 0.98), rgba(24, 42, 62, 0.94));
+}
+
+.featuredCard:hover,
+.eventCard:hover {
+  background: #eef3f8;
+  border-color: #eef3f8;
+}
+
+.featuredCard:hover .featuredHeading,
+.eventCard:hover .eventHeading {
+  color: #151a20;
+}
+
+.featuredCard:hover .featuredDesc,
+.eventCard:hover .eventDescText,
+.eventCard:hover .timeVenueRow {
+  color: #596577;
+}
+
+.featuredFooter,
+.cardFooter,
+.contentSectionHeader {
+  border-color: rgba(151, 174, 204, 0.18);
+}
+
+.featuredAction,
+.cardAction {
+  color: #70a0ff;
+}
+
+.eventCard:hover .cardAction {
+  color: #3159a8;
+}
+
+.searchInput {
+  border-color: #536f9c;
+  background: #11151c;
+  color: #edf1f7;
+}
+
+.sectionEmptyState {
+  border-color: rgba(151, 174, 204, 0.28);
+  color: #aab5c4;
+}
+
+.newsMarker {
+  border-color: #70a0ff;
+  background: rgba(112, 160, 255, 0.12);
+  color: #9bbcff;
+}
+
+.socialsSection {
+  background: linear-gradient(135deg, #1b2028, #171d27);
+}
+
+.socialCard {
+  border-color: #3b4a5e;
+  background: #12161d;
+}
+
+.socialCard:hover {
+  border-color: #70a0ff;
+  background: #70a0ff;
+  color: #11151b;
+  box-shadow: 0 18px 45px rgba(112, 160, 255, 0.18);
+}
+
+.socialCard:hover .socialName,
+.socialCard:hover .socialDesc,
+.socialCard:hover .socialHandle,
+.socialCard:hover .socialMetric,
+.socialCard:hover .socialBadge,
+.socialCard:hover .socialNum,
+.socialCard:hover .socialLinkAction {
+  color: #11151b;
+}
+
+.proposeCard {
+  background: #3159a8;
+  border-color: #70a0ff;
+}
+
+.proposeTitle,
+.proposeDesc,
+.proposeIndex {
+  color: #f4f7fb;
+}
+
+.primaryProposeBtn {
+  background: #8ddc65;
+  color: #10151a;
+}
+
+.primaryProposeBtn:hover {
+  background: #eef3f8;
+  color: #151a20;
+}
+
+.secondaryTeamBtn {
+  border-color: #b7cbef;
+  color: #eef3f8;
+}
+
+.secondaryTeamBtn:hover {
+  background: #eef3f8;
+  color: #151a20;
+}

@@ -63,6 +63,7 @@ export default function EditProfilePage() {
               github: p.github || prev.github,
               linkedin: p.linkedin || prev.linkedin,
               portfolio: p.portfolio || prev.portfolio,
+              role: p.role === "admin" ? "admin" : "user",
             }));
           }
         } else {
@@ -162,7 +163,7 @@ export default function EditProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await fetch("/api/users/me", {
+      const response = await fetch("/api/users/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -178,15 +179,40 @@ export default function EditProfilePage() {
           portfolio: profile.portfolio,
         }),
       });
+
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || "Could not save profile");
+      }
+
+      const savedProfile = payload.profile;
+      const nextProfile = {
+        ...profile,
+        name: savedProfile?.name || profile.name,
+        headline: savedProfile?.headline || "",
+        bio: savedProfile?.bio || "",
+        year: savedProfile?.year || "",
+        section: savedProfile?.section || "",
+        department: savedProfile?.department || "",
+        techTags: savedProfile?.techStack || profile.techTags,
+        github: savedProfile?.github || "",
+        linkedin: savedProfile?.linkedin || "",
+        portfolio: savedProfile?.portfolio || "",
+      };
+
+      saveProfile(nextProfile);
+      setProfile(nextProfile);
+      document.cookie = `advait_name=${encodeURIComponent(nextProfile.name)}; path=/; max-age=604800`;
+      setSaveSuccess(true);
+      setTimeout(() => {
+        router.push("/dashboard");
+        router.refresh();
+      }, 600);
     } catch (err) {
       console.error("Save error:", err);
+      alert(err instanceof Error ? err.message : "Could not save profile");
+      setSaveSuccess(false);
     }
-    saveProfile(profile);
-    setSaveSuccess(true);
-    setTimeout(() => {
-      router.push("/dashboard");
-      router.refresh();
-    }, 600);
   };
 
   const getInitials = (n: string) => {
@@ -211,6 +237,9 @@ export default function EditProfilePage() {
             <p className={styles.subtitle}>
               Manage your personal details, academic standing, bio, skills, and portfolio items.
             </p>
+            {profile.role === "admin" && (
+              <span className={styles.adminBadge}>Admin</span>
+            )}
           </div>
           <div className={styles.headerRight}>
             <Link href="/dashboard" className={styles.cancelBtn}>

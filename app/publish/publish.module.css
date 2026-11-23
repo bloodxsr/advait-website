@@ -10,7 +10,7 @@
     radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.06), transparent 40%);
   color: #ededed;
   padding: 120px 24px 80px;
-  font-family: var(--font-space), var(--font-brand), sans-serif;
+  font-family: "Poppins", var(--font-poppins), var(--font-system), sans-serif;
 }
 
 .container {
@@ -54,9 +54,21 @@
 /* ── Content Type Selector Grid ──────────────────────────────────────────── */
 .typeGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 36px;
+}
+
+@media (max-width: 980px) {
+  .typeGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .typeGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .typeCard {

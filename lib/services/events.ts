@@ -30,6 +30,7 @@ export async function createEvent(input: z.infer<typeof createEventSchema>) {
       description: input.description || null,
       kind: input.kind,
       imageUrl: input.imageUrl || null,
+      registrationUrl: input.registrationUrl || null,
       location: input.location || null,
       startsAt: new Date(input.startsAt),
       endsAt: input.endsAt ? new Date(input.endsAt) : null,

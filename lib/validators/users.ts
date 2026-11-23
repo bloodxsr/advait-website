@@ -10,7 +10,13 @@ export const updateProfileSchema = z.object({
   department: z.string().optional(),
   avatarUrl: httpUrlSchema.optional().or(z.literal("")),
   techStack: z.array(z.string()).optional(),
-  github: httpUrlSchema.optional().or(z.literal("")),
+  github: z
+    .union([
+      httpUrlSchema,
+      z.string().regex(/^@?[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?$/, "Invalid GitHub username"),
+    ])
+    .optional()
+    .or(z.literal("")),
   linkedin: httpUrlSchema.optional().or(z.literal("")),
   portfolio: httpUrlSchema.optional().or(z.literal("")),
 });

@@ -693,6 +693,13 @@
   }
 }
 
+.headerSummaryRow,
+.headerSummary,
+.versionTag,
+.yearTag {
+  display: none;
+}
+
 /* ── Modal Window for Submissions ────────────────────────────────────────── */
 .modalOverlay {
   position: fixed;

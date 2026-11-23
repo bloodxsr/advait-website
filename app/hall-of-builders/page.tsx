@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
+import { getDivisionTheme, getPointsBadge } from "@/lib/division-theme";
 import styles from "./builders.module.css";
 
 interface Builder {
@@ -182,7 +183,9 @@ export default function HallOfBuildersPage() {
             lang: item.techStack?.[0] || "TypeScript",
             points: `${item.totalPoints.toLocaleString()} pts`,
             prsCount: item.projectCount || 0,
-            badge: item.role === "admin" ? "TOP ARCHITECT" : (item.totalPoints > 100 ? "CORE BUILDER" : "ACTIVE CONTRIBUTOR"),
+            badge: item.role === "admin"
+              ? "ADMIN"
+              : getPointsBadge(Number(item.totalPoints || 0)).label,
           }));
           setBuildersList(mapped);
         }
@@ -223,7 +226,7 @@ export default function HallOfBuildersPage() {
         <header className={styles.header}>
           <div className={styles.headerTop}>
             <div className={styles.headerIndex}>
-              <span>[00]</span>
+              <span>00</span>
               <span>MERITOCRACY / LEADERBOARD</span>
             </div>
             <div className={styles.headerMeta}>
@@ -231,7 +234,6 @@ export default function HallOfBuildersPage() {
               <span>·</span>
               <span>CONTINUOUS EVALUATION</span>
               <span>·</span>
-              <span>DIR / 2026</span>
             </div>
           </div>
 
@@ -240,8 +242,6 @@ export default function HallOfBuildersPage() {
               <h1 className={styles.title}>HALL OF BUILDERS</h1>
               <span className={styles.registered}>®</span>
             </div>
-            <span className={styles.versionTag}>/V.01</span>
-            <span className={styles.yearTag}>(2026)</span>
           </div>
 
           <div className={styles.headerSummaryRow}>
@@ -280,7 +280,7 @@ export default function HallOfBuildersPage() {
           <div className={styles.controlsRow}>
             {/* Search Input */}
             <div className={styles.searchWrap}>
-              <span className={styles.searchPrompt}>[SEARCH] ›</span>
+              <span className={styles.searchPrompt}>Search</span>
               <input
                 type="text"
                 placeholder="Filter by builder name, handle, stack, division, or recent commit..."
@@ -295,7 +295,7 @@ export default function HallOfBuildersPage() {
                   className={styles.clearSearchBtn}
                   aria-label="Clear filter"
                 >
-                  [CLEAR ×]
+                  Clear
                 </button>
               )}
             </div>
@@ -310,7 +310,7 @@ export default function HallOfBuildersPage() {
                 className={`${styles.tabBtn} ${activeTab === "all" ? styles.tabBtnActive : ""
                   }`}
               >
-                [ALL TIME]
+                All Time
               </button>
               <button
                 type="button"
@@ -320,7 +320,7 @@ export default function HallOfBuildersPage() {
                 className={`${styles.tabBtn} ${activeTab === "cycle" ? styles.tabBtnActive : ""
                   }`}
               >
-                [2026 CYCLE]
+                Current cycle
               </button>
               <button
                 type="button"
@@ -330,7 +330,7 @@ export default function HallOfBuildersPage() {
                 className={`${styles.tabBtn} ${activeTab === "prs" ? styles.tabBtnActive : ""
                   }`}
               >
-                [MERGED PRS]
+                Merged PRs
               </button>
             </div>
           </div>
@@ -350,7 +350,7 @@ export default function HallOfBuildersPage() {
           <div className={styles.rosterList}>
             {filteredBuilders.length === 0 ? (
               <div className={styles.emptyState}>
-                <span className={styles.emptyPrompt}>[NO RESULTS FOUND]</span>
+                <span className={styles.emptyPrompt}>No results found</span>
                 <p className={styles.emptyText}>
                   No builders match your query &quot;{search}&quot;.
                 </p>
@@ -378,7 +378,16 @@ export default function HallOfBuildersPage() {
                     <div className={styles.nameRow}>
                       <span className={styles.builderName}>{b.name}</span>
                       <span className={styles.handleTag}>{b.handle}</span>
-                      <span className={styles.divPill}>[{b.division}]</span>
+                      <span
+                        className={styles.divPill}
+                        style={{
+                          color: getDivisionTheme(b.division).accent,
+                          borderColor: getDivisionTheme(b.division).border,
+                          background: getDivisionTheme(b.division).soft,
+                        }}
+                      >
+                        {b.division}
+                      </span>
                     </div>
                     <span className={styles.roleSubtext}>{b.role}</span>
                   </div>
@@ -401,7 +410,7 @@ export default function HallOfBuildersPage() {
                     <span className={styles.prsNumber}>
                       {b.prsCount} PRs Merged
                     </span>
-                    <span className={styles.builderBadge}>[{b.badge}]</span>
+                    <span className={styles.builderBadge}>{b.badge}</span>
                   </div>
                 </article>
               ))
@@ -444,7 +453,7 @@ export default function HallOfBuildersPage() {
                   criteriaFilter === "all" ? styles.filterPillActive : ""
                 }`}
               >
-                [ALL CRITERIA]
+                All Criteria
               </button>
               <button
                 type="button"
@@ -455,7 +464,7 @@ export default function HallOfBuildersPage() {
                   criteriaFilter === "engineering" ? styles.filterPillActive : ""
                 }`}
               >
-                [SYSTEMS &amp; ENGINEERING]
+                Systems & Engineering
               </button>
               <button
                 type="button"
@@ -466,7 +475,7 @@ export default function HallOfBuildersPage() {
                   criteriaFilter === "research" ? styles.filterPillActive : ""
                 }`}
               >
-                [RESEARCH &amp; PAPERS]
+                Research & Papers
               </button>
               <button
                 type="button"
@@ -477,7 +486,7 @@ export default function HallOfBuildersPage() {
                   criteriaFilter === "community" ? styles.filterPillActive : ""
                 }`}
               >
-                [OPS, SALONS &amp; AUDITS]
+                Community & Events
               </button>
             </div>
           </div>
@@ -498,7 +507,7 @@ export default function HallOfBuildersPage() {
                 {filteredCriteria.map((c) => (
                   <tr key={c.id} className={styles.critTableRow}>
                     <td className={styles.tdCode}>
-                      <span className={styles.codeBadge}>[{c.id}]</span>
+                      <span className={styles.codeBadge}>{c.id}</span>
                     </td>
                     <td className={styles.tdType}>
                       <span className={styles.critCategoryTitle}>{c.category}</span>
@@ -543,7 +552,7 @@ export default function HallOfBuildersPage() {
               {TIER_THRESHOLDS.map((t) => (
                 <div key={t.badge} className={styles.tierCard}>
                   <div className={styles.tierTop}>
-                    <span className={styles.tierBadgeTag}>[{t.badge}]</span>
+                    <span className={styles.tierBadgeTag}>{t.badge}</span>
                     <span className={styles.tierPtsVal}>{t.pts}</span>
                   </div>
                   <h4 className={styles.tierTitle}>{t.tier}</h4>

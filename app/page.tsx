@@ -28,7 +28,7 @@ const DEFAULT_DIVISIONS: DivisionItem[] = [
     code: "RED",
     name: "Research & Engineering",
     badge: "Engineering",
-    desc: "Kernel runtimes, edge model quantization, WebGPU shaders, and distributed multi-agent consensus architectures.",
+    desc: "Core software, faster AI models, graphics programming, and shared intelligent systems.",
     href: "/team",
   },
   {
@@ -42,7 +42,7 @@ const DEFAULT_DIVISIONS: DivisionItem[] = [
     code: "EVED",
     name: "Events & Ventures Execution",
     badge: "Operations",
-    desc: "Architecture salons, quarterly hackathons, technical workshop cohorts, and incubator venture spinouts.",
+    desc: "Community meetings, hackathons, hands-on workshops, and new project launches.",
     href: "/team",
   },
   {
@@ -56,7 +56,7 @@ const DEFAULT_DIVISIONS: DivisionItem[] = [
     code: "GameVeda",
     name: "Game Development Division",
     badge: "Interactive",
-    desc: "Unreal Engine 5 architectures, procedural physics simulations, and next-generation interactive experiences.",
+    desc: "Game building, physics simulations, and new interactive experiences.",
     href: "/team",
   },
 ];
@@ -127,7 +127,6 @@ export default function Home() {
       <section id="manifesto" className={styles.section} aria-label="Divisions">
         <div className={styles.sectionHeader}>
           <div className={styles.sectionIndex}>
-            <span>[01]</span>
             <span>DIVISIONS / WORKING GROUPS</span>
           </div>
           <span className={styles.sectionMeta}>
@@ -164,7 +163,6 @@ export default function Home() {
       <section className={styles.section} aria-label="Events Calendar">
         <div className={styles.sectionHeader}>
           <div className={styles.sectionIndex}>
-            <span>[02]</span>
             <span>SALONS &amp; CALENDAR / 2026</span>
           </div>
           <span className={styles.sectionMeta}>Free &amp; Open Access</span>
@@ -210,7 +208,6 @@ export default function Home() {
       <section className={styles.section} aria-label="Connect Desk">
         <div className={styles.sectionHeader}>
           <div className={styles.sectionIndex}>
-            <span>[03]</span>
             <span>CONNECT / COMMUNICATIONS DESK</span>
           </div>
           <span className={styles.sectionMeta}>Advait Collective</span>

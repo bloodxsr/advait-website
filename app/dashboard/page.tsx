@@ -76,6 +76,7 @@ export default function Dashboard() {
               linkedin: p.linkedin || prev.linkedin,
               portfolio: p.portfolio || prev.portfolio,
               points: p.totalPoints ?? prev.points,
+              role: p.role === "admin" ? "admin" : "user",
               rank: p.role === "admin" ? "Lead Architect" : p.totalPoints > 100 ? "Core Builder" : "Active Contributor",
             }));
           }
@@ -179,13 +180,11 @@ export default function Dashboard() {
             </div>
             <h1 className={styles.mastheadTitle}>
               MEMBER_DOSSIER<span className={styles.dimSlash}>/</span>
-              <span className={styles.amberTag}>2026</span>
             </h1>
           </div>
           <div className={styles.mastheadRight}>
             <div className={styles.telemetryTag}>
               <span className={styles.telemetryKey}>PROTOCOL:</span>
-              <span className={styles.telemetryVal}>V.01-STABLE</span>
             </div>
             <div className={styles.telemetryTag}>
               <span className={styles.telemetryKey}>OPERATOR ID:</span>
@@ -216,7 +215,9 @@ export default function Dashboard() {
             <div className={styles.operatorInfo}>
               <div className={styles.operatorNameRow}>
                 <h2 className={styles.operatorName}>{profile.name}</h2>
-                <span className={styles.registeredSign}>®</span>
+                {profile.role === "admin" && (
+                  <span className={styles.divisionPill}>Admin</span>
+                )}
                 <span className={styles.divisionPill}>
                   [RED] RESEARCH &amp; ENGINEERING
                 </span>
@@ -403,7 +404,6 @@ export default function Dashboard() {
               activeTab === "overview" ? styles.tabBtnActive : ""
             }`}
           >
-            <span className={styles.tabNum}>[01]</span>
             <span className={styles.tabTitle}>OVERVIEW &amp; WORKSTREAMS</span>
           </button>
 
@@ -413,7 +413,6 @@ export default function Dashboard() {
               activeTab === "artifacts" ? styles.tabBtnActive : ""
             }`}
           >
-            <span className={styles.tabNum}>[02]</span>
             <span className={styles.tabTitle}>
               ARTIFACTS &amp; REPOSITORIES ({filteredProjects.length})
             </span>
@@ -425,7 +424,6 @@ export default function Dashboard() {
               activeTab === "research" ? styles.tabBtnActive : ""
             }`}
           >
-            <span className={styles.tabNum}>[03]</span>
             <span className={styles.tabTitle}>
               RESEARCH DISPATCHES ({filteredResearch.length})
             </span>
@@ -437,7 +435,6 @@ export default function Dashboard() {
               activeTab === "credentials" ? styles.tabBtnActive : ""
             }`}
           >
-            <span className={styles.tabNum}>[04]</span>
             <span className={styles.tabTitle}>
               VERIFIED CREDENTIALS ({profile.certificates.length})
             </span>
@@ -449,7 +446,6 @@ export default function Dashboard() {
               activeTab === "karma" ? styles.tabBtnActive : ""
             }`}
           >
-            <span className={styles.tabNum}>[05]</span>
             <span className={styles.tabTitle}>KARMA AUDIT STREAM</span>
           </button>
         </nav>
@@ -762,7 +758,7 @@ export default function Dashboard() {
                     title="Click to read abstract and citations"
                   >
                     <div className={styles.researchCardHeader}>
-                      <span className={styles.researchDomainTag}>[{item.tag}]</span>
+                      <span className={styles.researchDomainTag}>{item.tag}</span>
                       <span className={styles.peerReviewStatus}>● PEER REVIEWED</span>
                     </div>
 

@@ -83,6 +83,10 @@
   line-height: 1.5;
 }
 
+.subtitle {
+  display: none;
+}
+
 .mastheadRight {
   display: flex;
   align-items: center;

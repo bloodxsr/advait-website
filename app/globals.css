@@ -129,8 +129,8 @@
 }
 
 html {
-  /* Scroll behavior handled with 0-latency by Lenis */
   scroll-behavior: auto;
+  scroll-padding-top: 72px;
 }
 
 body {

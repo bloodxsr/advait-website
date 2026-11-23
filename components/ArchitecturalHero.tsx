@@ -130,34 +130,24 @@ export function ArchitecturalHero() {
           {/* Left Column: Direct Links Directory */}
           <nav className={styles.directoryList} aria-label="Quick directory">
             <Link href="/projects" className={styles.dirItem}>
-              <span className={styles.dirNum}>[1]</span> Open source systems (Community) ↗
+              <span className={styles.dirNum}>Projects</span> Open source systems ↗
             </Link>
             <Link href="/resources" className={styles.dirItem}>
-              <span className={styles.dirNum}>[2]</span> Research vault &amp; papers ↗
+              <span className={styles.dirNum}>Resources</span> Learning library ↗
             </Link>
             <Link href="/hall-of-builders" className={styles.dirItem}>
-              <span className={styles.dirNum}>[3]</span> Hall of builders (Leaderboard) ↗
+              <span className={styles.dirNum}>Builders</span> Hall of builders ↗
             </Link>
             <Link href="/team" className={styles.dirItem}>
-              <span className={styles.dirNum}>[4]</span> Stewardship &amp; team roster ↗
+              <span className={styles.dirNum}>Team</span> Stewardship roster ↗
             </Link>
             <Link href="/events" className={styles.dirItem}>
-              <span className={styles.dirNum}>[5]</span> Advait&apos;s social ↗
+              <span className={styles.dirNum}>Social</span> Advait&apos;s social ↗
             </Link>
             <Link href="/hall-of-flames" className={styles.dirItem}>
-              <span className={styles.dirNum}>[6]</span> Hall of flames selected work ↗
+              <span className={styles.dirNum}>Flames</span> Selected work ↗
             </Link>
           </nav>
-
-          {/* Center Column: Our Vision */}
-          <p className={styles.scopeText}>
-            <span className={styles.sectionIndexNum}>[OUR VISION]</span>
-            The collective spans a range of outputs, from autonomous multi-agent
-            orchestration (AetherSwarm Engine) to client-side neural radiance
-            renderers (LatentMesh) and ZK-SNARK compile-time verifiers. Together,
-            these artifacts form an open technical foundation for builders working
-            across modern computing.
-          </p>
 
           {/* Right Column: Social Redirects, Status & Scroll */}
           <div className={styles.statusCol}>

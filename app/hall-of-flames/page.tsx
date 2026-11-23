@@ -20,7 +20,7 @@ interface FlameEntry {
   coverImageUrl?: string | null;
 }
 
-const ALL_TAGS = ["All", "AI", "Systems", "Research", "Design", "Architecture", "Community", "Open Source"];
+const ALL_TAGS = ["All", "AI", "Systems", "Research", "Design", "Architecture", "Community", "Open Source", "Hacknights"];
 
 export default function HallOfFlames() {
   const [search, setSearch] = useState("");
@@ -237,15 +237,14 @@ export default function HallOfFlames() {
         <header className={styles.header}>
           <div className={styles.headerTop}>
             <div className={styles.headerIndex}>
-              <span>[00]</span>
-              <span>SELECTED WORK &amp; ESSAYS / ARCHIVE</span>
+              <span>Selected Work</span>
+              <span>Essays, Hacknights &amp; Events</span>
             </div>
             <div className={styles.headerMeta}>
               <span>CURATED ESSAYS</span>
               <span>·</span>
               <span>TECHNICAL REVIEWS</span>
               <span>·</span>
-              <span>DIR / 2026</span>
             </div>
           </div>
 
@@ -269,9 +268,8 @@ export default function HallOfFlames() {
 
           <div className={styles.headerSummaryRow}>
             <p className={styles.summaryParagraph}>
-              The official editorial archive of the Advait Collective. In-depth technical
-              reviews, distributed system RFCs, WebGPU shader breakdowns, and essays on
-              computational aesthetics authored by collective builders.
+              The official Advait archive for essays, project notes, creative work,
+              and Hacknights shared by the community.
             </p>
             <div className={styles.statsRoster}>
               <div className={styles.statCell}>
@@ -290,7 +288,7 @@ export default function HallOfFlames() {
         <section className={styles.controlsSection}>
           <div className={styles.controlsRow}>
             <div className={styles.searchWrap}>
-              <span className={styles.searchPrompt}>[SEARCH] ›</span>
+              <span className={styles.searchPrompt}>Search</span>
               <input
                 ref={searchInputRef}
                 type="text"
@@ -305,7 +303,7 @@ export default function HallOfFlames() {
                   onClick={() => setSearch("")}
                   className={styles.clearSearchBtn}
                 >
-                  [CLEAR ×]
+                  Clear
                 </button>
               )}
             </div>
@@ -320,7 +318,7 @@ export default function HallOfFlames() {
                     activeTag === t ? styles.filterPillActive : ""
                   }`}
                 >
-                  [{t.toUpperCase()}]
+                  {t}
                 </button>
               ))}
             </div>
@@ -335,7 +333,7 @@ export default function HallOfFlames() {
             </div>
           ) : filteredEntries.length === 0 ? (
             <div className={styles.emptyState}>
-              <span className={styles.emptyPrompt}>[NO ESSAYS FOUND]</span>
+              <span className={styles.emptyPrompt}>No essays found</span>
               <p className={styles.emptyText}>
                 {search
                   ? `No technical essays match your search "${search}".`
@@ -366,9 +364,9 @@ export default function HallOfFlames() {
                     {/* Top Meta */}
                     <div className={styles.cardHeader}>
                       <div className={styles.headerBadges}>
-                        <span className={styles.entryNum}>[{entry.num}]</span>
+                        <span className={styles.entryNum}>{entry.num}</span>
                         <span className={styles.issueBadge}>{entry.issue}</span>
-                        <span className={styles.typeBadge}>[{entry.type}]</span>
+                        <span className={styles.typeBadge}>{entry.type}</span>
                       </div>
                       <div className={styles.dateMeta}>
                         <span>{entry.date}</span>
@@ -399,7 +397,7 @@ export default function HallOfFlames() {
                     <div className={styles.tagRow}>
                       {entry.tags.map((t) => (
                         <span key={t} className={styles.entryTag}>
-                          [{t}]
+                          {t}
                         </span>
                       ))}
                     </div>
@@ -424,7 +422,7 @@ export default function HallOfFlames() {
           <div className={styles.editorialCard}>
             <div className={styles.editorialLeft}>
               <div className={styles.editorialIndex}>
-                <span>[03]</span>
+                <span>03</span>
                 <span>EDITORIAL SUBMISSION DESK</span>
               </div>
               <h3 className={styles.editorialTitle}>
@@ -469,7 +467,7 @@ export default function HallOfFlames() {
                   onClick={() => setIsModalOpen(false)}
                   className={styles.modalCloseBtn}
                 >
-                  [CLOSE]
+                  Close
                 </button>
               </div>
 

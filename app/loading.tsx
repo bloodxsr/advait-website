@@ -6,12 +6,10 @@ export default function Loading() {
       <div className={styles.card}>
         <div className={styles.topRow}>
           <span className={styles.indexTag}>[SYS / ROUTE LOADER]</span>
-          <span className={styles.metaTag}>2026 CYCLE · RUNTIME V.01</span>
         </div>
 
         <div className={styles.brandRow}>
           <div className={styles.brandTitle}>ADVAIT®</div>
-          <div className={styles.versionBadge}>/V.01</div>
         </div>
 
         {/* Animated Sweep Track */}

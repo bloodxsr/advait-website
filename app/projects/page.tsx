@@ -209,7 +209,7 @@ export default function ProjectsPage() {
         <header className={styles.header}>
           <div className={styles.headerTop}>
             <div className={styles.headerIndex}>
-              <span>[00]</span>
+              <span>00</span>
               <span>ARTIFACT REGISTRY / ECOSYSTEM</span>
             </div>
             <div className={styles.headerMeta}>
@@ -217,7 +217,6 @@ export default function ProjectsPage() {
               <span>·</span>
               <span>OPEN SOURCE &amp; VERIFIED</span>
               <span>·</span>
-              <span>DIR / 2026</span>
             </div>
           </div>
 
@@ -226,8 +225,6 @@ export default function ProjectsPage() {
               <h1 className={styles.title}>PROJECTS</h1>
               <span className={styles.registered}>®</span>
             </div>
-            <span className={styles.versionTag}>/V.01</span>
-            <span className={styles.yearTag}>(2026)</span>
           </div>
 
           <div className={styles.headerSummaryRow}>
@@ -259,7 +256,7 @@ export default function ProjectsPage() {
           <div className={styles.controlsRow}>
             {/* Search Input */}
             <div className={styles.searchWrap}>
-              <span className={styles.searchPrompt}>[SEARCH] ›</span>
+              <span className={styles.searchPrompt}>Search</span>
               <input
                 type="text"
                 placeholder="Filter by name, language, division, tag, or author..."
@@ -274,7 +271,7 @@ export default function ProjectsPage() {
                   className={styles.clearSearchBtn}
                   aria-label="Clear filter"
                 >
-                  [CLEAR ×]
+                  Clear
                 </button>
               )}
             </div>
@@ -289,7 +286,7 @@ export default function ProjectsPage() {
                 className={`${styles.catPill} ${activeCategory === "all" ? styles.catPillActive : ""
                   }`}
               >
-                [ALL]
+                All
               </button>
               <button
                 type="button"
@@ -299,7 +296,7 @@ export default function ProjectsPage() {
                 className={`${styles.catPill} ${activeCategory === "opensource" ? styles.catPillActive : ""
                   }`}
               >
-                [OPEN SOURCE]
+                Open Source
               </button>
               <button
                 type="button"
@@ -309,7 +306,7 @@ export default function ProjectsPage() {
                 className={`${styles.catPill} ${activeCategory === "individual" ? styles.catPillActive : ""
                   }`}
               >
-                [INDIVIDUAL]
+                Individual
               </button>
               <button
                 type="button"
@@ -319,7 +316,7 @@ export default function ProjectsPage() {
                 className={`${styles.catPill} ${activeCategory === "group" ? styles.catPillActive : ""
                   }`}
               >
-                [GROUP INITIATIVES]
+                Group
               </button>
             </div>
           </div>
@@ -329,7 +326,7 @@ export default function ProjectsPage() {
         <section className={styles.gridSection} aria-label="Projects Registry">
           {filteredProjects.length === 0 ? (
             <div className={styles.emptyState}>
-              <span className={styles.emptyPrompt}>[NO ARTIFACTS FOUND]</span>
+              <span className={styles.emptyPrompt}>No artifacts found</span>
               <p className={styles.emptyText}>
                 No projects match your filter query &quot;{search}&quot;.
               </p>
@@ -351,8 +348,8 @@ export default function ProjectsPage() {
                   {/* Card Top Row */}
                   <div className={styles.cardTopRow}>
                     <div className={styles.indexGroup}>
-                      <span className={styles.projectNum}>[{p.num}]</span>
-                      <span className={styles.divBadge}>[{p.division}]</span>
+                      <span className={styles.projectNum}>{p.num}</span>
+                      <span className={styles.divBadge}>{p.division}</span>
                       <span className={styles.catBadge}>{p.categoryLabel}</span>
                     </div>
                     <span className={styles.starsCount}>{p.stars} stars</span>
@@ -405,7 +402,7 @@ export default function ProjectsPage() {
           <div className={styles.submitCard}>
             <div className={styles.submitLeft}>
               <div className={styles.submitIndex}>
-                <span>[03]</span>
+                <span>03</span>
                 <span>SUBMISSIONS &amp; PROPOSALS</span>
               </div>
               <h3 className={styles.submitTitle}>
@@ -447,7 +444,7 @@ export default function ProjectsPage() {
                   onClick={() => setIsModalOpen(false)}
                   className={styles.modalCloseBtn}
                 >
-                  [CLOSE]
+                  Close
                 </button>
               </div>
 

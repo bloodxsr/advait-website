@@ -14,9 +14,6 @@ const nextConfig: NextConfig = {
         ? { exclude: ["error", "warn"] }
         : false,
   },
-  experimental: {
-    optimizePackageImports: ["lenis"],
-  },
 };
 
 export default nextConfig;

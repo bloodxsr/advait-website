@@ -72,7 +72,7 @@ export default function BlogPostReaderPage({
       <main className={styles.page}>
         <div className={styles.container}>
           <div style={{ textAlign: "center", padding: "100px 0", color: "#a1a1aa", fontFamily: "var(--font-mono)" }}>
-            <span>Retrieving manuscript dispatch [{slug}]...</span>
+            <span>Retrieving manuscript dispatch {slug}</span>
           </div>
         </div>
       </main>
@@ -84,7 +84,7 @@ export default function BlogPostReaderPage({
       <main className={styles.page}>
         <div className={styles.container}>
           <div style={{ textAlign: "center", padding: "80px 20px", display: "flex", flexDirection: "column", alignItems: "center", gap: "16px" }}>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: "14px", color: "#a1a1aa" }}>[ESSAY ARCHIVE]</span>
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: "14px", color: "#a1a1aa" }}>Essay archive</span>
             <h1 style={{ fontSize: "24px", fontWeight: 800 }}>Essay Dispatch Not Found</h1>
             <p style={{ color: "#71717a", fontSize: "14px", maxWidth: "480px", lineHeight: 1.6 }}>
               The requested Hall of Flames dispatch may have been moved, archived, or is awaiting peer review.
@@ -117,7 +117,7 @@ export default function BlogPostReaderPage({
           </Link>
 
           <button type="button" onClick={handleCopyLink} className={styles.shareBtn}>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px" }}>[LINK]</span>
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px" }}>Link</span>
             <span>Copy Link</span>
           </button>
         </nav>
@@ -126,7 +126,7 @@ export default function BlogPostReaderPage({
         <header className={styles.articleHeader}>
           <div className={styles.metaRow}>
             <span className={styles.categoryTag}>
-              [{post.subtopicName ? post.subtopicName.toUpperCase() : "RESEARCH"}]
+              {post.subtopicName ? post.subtopicName : "Research"}
             </span>
             <span>·</span>
             <span className={styles.readTimeTag}>{post.readTime || "5 min read"}</span>
