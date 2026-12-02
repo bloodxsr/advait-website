@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AdvaitIntro } from "@/components/AdvaitIntro";
 import { ArchitecturalHero } from "@/components/ArchitecturalHero";
+import { getEventDisplayStatus } from "@/lib/event-status";
 import styles from "./home.module.css";
 
 interface DivisionItem {
@@ -71,7 +72,7 @@ export default function Home() {
       try {
         const [divRes, evRes] = await Promise.all([
           fetch("/api/divisions"),
-          fetch("/api/events?limit=3"),
+          fetch("/api/events?limit=50"),
         ]);
 
         if (divRes.ok) {
@@ -91,17 +92,27 @@ export default function Home() {
         if (evRes.ok) {
           const evData = await evRes.json();
           if (evData.events && evData.events.length > 0) {
-            const mapped = evData.events.slice(0, 3).map((e: any) => {
-              const d = e.startsAt ? new Date(e.startsAt) : new Date();
-              return {
-                day: String(d.getDate()).padStart(2, "0"),
-                month: d.toLocaleDateString("en-US", { month: "short", year: "numeric" }).toUpperCase(),
-                category: e.kind === "salon" ? "Technical Salon · Main Campus" : "Advait Technical Workshop",
-                title: e.title,
-                desc: e.description || "Advait open session and collective gathering.",
-                href: "/events",
-              };
-            });
+            const mapped = evData.events
+              .filter((e: any) => {
+                const status = getEventDisplayStatus(e);
+                return status === "upcoming" || status === "live";
+              })
+              .slice(0, 3)
+              .map((e: any) => {
+                const d = e.startsAt ? new Date(e.startsAt) : new Date();
+                return {
+                  day: String(d.getDate()).padStart(2, "0"),
+                  month: d.toLocaleDateString("en-US", {
+                    month: "short",
+                    year: "numeric",
+                    timeZone: "Asia/Kolkata",
+                  }).toUpperCase(),
+                  category: e.kind === "salon" ? "Technical Salon · Main Campus" : "Advait Technical Workshop",
+                  title: e.title,
+                  desc: e.description || "Event overview will appear after the organizer adds details.",
+                  href: "/events",
+                };
+              });
             if (isMounted) setEvents(mapped);
           }
         }
@@ -165,15 +176,15 @@ export default function Home() {
           <div className={styles.sectionIndex}>
             <span>SALONS &amp; CALENDAR / 2026</span>
           </div>
-          <span className={styles.sectionMeta}>Free &amp; Open Access</span>
+          <span className={styles.sectionMeta}>Member Event Details</span>
         </div>
 
         <div className={styles.eventsList}>
           {events.length === 0 ? (
             <div style={{ padding: "36px 0", color: "#71717a", fontFamily: "var(--font-mono)", fontSize: "13px" }}>
-              No upcoming public salons or events on the calendar. Check back soon or visit{" "}
-              <Link href="/events" style={{ color: "#a78bfa" }}>
-                Advait&apos;s Socials ↗
+              No upcoming events are scheduled. To view member event details,{" "}
+              <Link href="/login?redirect=%2Fevents" style={{ color: "#a78bfa" }}>
+                sign in ↗
               </Link>
               .
             </div>

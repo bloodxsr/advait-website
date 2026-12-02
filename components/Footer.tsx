@@ -53,7 +53,7 @@ export function Footer() {
           {/* Column 01: Systems & Artifacts */}
           <div className={styles.column}>
             <div className={styles.colHeader}>
-              <span className={styles.colNum}>[01]</span>
+              <span className={styles.colNum}>01</span>
               <span>SYSTEMS &amp; REGISTRY</span>
             </div>
             <nav className={styles.linkList} aria-label="Systems links">
@@ -87,14 +87,10 @@ export function Footer() {
           {/* Column 02: Community & Access */}
           <div className={styles.column}>
             <div className={styles.colHeader}>
-              <span className={styles.colNum}>[02]</span>
+              <span className={styles.colNum}>02</span>
               <span>ACCESS &amp; NETWORK</span>
             </div>
             <nav className={styles.linkList} aria-label="Community links">
-              <Link className={styles.navLink} href="/events">
-                <span>Advait&apos;s Social</span>
-                <span className={styles.linkArrow}>↗</span>
-              </Link>
               <Link className={styles.navLink} href="/login?mode=signin">
                 <span>Member Sign In</span>
                 <span className={styles.linkArrow}>→</span>

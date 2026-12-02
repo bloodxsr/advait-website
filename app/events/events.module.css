@@ -1963,3 +1963,799 @@
   background: #eef3f8;
   color: #151a20;
 }
+
+/* White and hot-pink Social theme */
+.page {
+  background:
+    radial-gradient(circle at 88% 5%, rgba(244, 114, 182, 0.12), transparent 25rem),
+    linear-gradient(180deg, #fffafd 0%, #fff 58%, #fff7fb 100%);
+  color: #291522;
+}
+
+.page .header,
+.page .featuredCard,
+.page .controlsSection,
+.page .contentSection,
+.page .socialsSection,
+.page .eventCard,
+.page .emptyState,
+.page .proposeCard {
+  border-color: #f1c5dd;
+  background: #fff;
+  box-shadow: 0 14px 40px rgba(87, 28, 60, 0.08);
+}
+
+.page .headerIndex,
+.page .headerMeta,
+.page .statLabel,
+.page .featuredDesc,
+.page .eventDescText,
+.page .timeVenueRow,
+.page .emptyText,
+.page .contentSectionIndex,
+.page .socialsLabel,
+.page .socialsSubtitle,
+.page .socialDesc,
+.page .socialHandle,
+.page .socialMetric,
+.page .dateLabel {
+  color: #786573;
+}
+
+.page .headerIndex span:first-child,
+.page .registered,
+.page .contentSectionIndex span:first-child,
+.page .socialsIndex,
+.page .emptyPrompt,
+.page .countdownBadge {
+  color: #e72e87;
+}
+
+.page .title,
+.page .yearTag,
+.page .contentSectionTitle,
+.page .socialsTitle,
+.page .eventHeading,
+.page .featuredHeading,
+.page .statNum,
+.page .dateValue {
+  color: #291522;
+}
+
+.page .header,
+.page .contentSectionHeader,
+.page .cardFooter,
+.page .featuredFooter {
+  border-color: #f1c5dd;
+}
+
+.page .jumpSocialsLink,
+.page .filterPill,
+.page .discordBtn,
+.page .secondaryTeamBtn {
+  border-color: #e9a5c8;
+  background: #fff5fa;
+  color: #9c245d;
+}
+
+.page .jumpSocialsLink:hover,
+.page .filterPill:hover,
+.page .filterPillActive,
+.page .rsvpBtn,
+.page .primaryProposeBtn,
+.page .modalSubmitBtn {
+  border-color: #e72e87;
+  background: #e72e87;
+  color: #fff;
+}
+
+.page .featuredCard {
+  background: linear-gradient(135deg, #fff 0%, #fff4f9 100%);
+}
+
+.page .featuredCard:hover,
+.page .eventCard:hover {
+  border-color: #f5a6cb;
+  background: #fff4f9;
+  color: #291522;
+}
+
+.page .featuredCard:hover .featuredHeading,
+.page .eventCard:hover .eventHeading,
+.page .featuredCard:hover .featuredDesc,
+.page .eventCard:hover .eventDescText,
+.page .eventCard:hover .timeVenueRow,
+.page .eventCard:hover .statusIndicator,
+.page .eventCard:hover .cardAction {
+  color: #291522;
+}
+
+.page .featuredCard:hover .cardFooter,
+.page .eventCard:hover .cardFooter {
+  border-color: #f1c5dd;
+}
+
+.page .cardAction,
+.page .featuredAction,
+.page .socialLinkAction {
+  color: #d51f75;
+}
+
+.page .searchWrap,
+.page .searchInput {
+  border-color: #e9a5c8;
+  background: #fff;
+  color: #291522;
+}
+
+.page .searchPrompt {
+  color: #b22569;
+}
+
+.page .searchInput::placeholder {
+  color: #9b8793;
+}
+
+.page .sectionEmptyState {
+  border-color: #efb4d2;
+  color: #786573;
+}
+
+.page .newsMarker {
+  border-color: #f2a4c9;
+  background: #fff1f7;
+  color: #bc2368;
+}
+
+.page .socialsSection {
+  background: linear-gradient(135deg, #fff 0%, #fff5fa 100%);
+  color: #291522;
+}
+
+.page .socialCard {
+  border-color: #f0c2da;
+  background: #fff;
+  color: #291522;
+  box-shadow: 0 8px 24px rgba(87, 28, 60, 0.07);
+}
+
+.page .socialCard:hover {
+  border-color: #e72e87;
+  background: #e72e87;
+  color: #fff;
+  box-shadow: 0 16px 36px rgba(231, 46, 135, 0.2);
+}
+
+.page .socialName {
+  color: #291522;
+}
+
+.page .socialBadge {
+  border-color: #f0bfd8;
+  background: #fff1f7;
+  color: #a62264;
+}
+
+.page .socialNum,
+.page .socialArrow,
+.page .socialLinkAction {
+  color: #d51f75;
+}
+
+.page .socialCard:hover .socialName,
+.page .socialCard:hover .socialDesc,
+.page .socialCard:hover .socialHandle,
+.page .socialCard:hover .socialMetric,
+.page .socialCard:hover .socialBadge,
+.page .socialCard:hover .socialNum,
+.page .socialCard:hover .socialArrow,
+.page .socialCard:hover .socialLinkAction {
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #fff;
+}
+
+.page .socialCardFooter {
+  border-color: #f1c5dd;
+}
+
+.page .socialCard:hover .socialCardFooter {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.page .proposeTitle,
+.page .proposeDesc,
+.page .proposeIndex {
+  color: #291522;
+}
+
+.page .primaryProposeBtn:hover,
+.page .rsvpBtn:hover,
+.page .modalSubmitBtn:hover:not(:disabled) {
+  border-color: #c81968;
+  background: #c81968;
+  color: #fff;
+}
+
+.page .secondaryTeamBtn:hover,
+.page .discordBtn:hover {
+  border-color: #e72e87;
+  background: #fff1f7;
+  color: #9c245d;
+}
+
+.page .modalOverlay {
+  background: rgba(57, 22, 42, 0.48);
+}
+
+.page .modalCard {
+  border-color: #f1c5dd;
+  background: #fff;
+  color: #291522;
+  box-shadow: 0 25px 60px rgba(87, 28, 60, 0.2);
+}
+
+.page .modalTitle {
+  color: #291522;
+}
+
+.page .modalCloseBtn,
+.page .formLabel {
+  color: #786573;
+}
+
+.page .modalCloseBtn:hover {
+  color: #d51f75;
+}
+
+.page .modalInput,
+.page .modalTextarea,
+.page .modalSelect {
+  border-color: #e9a5c8;
+  background: #fffafd;
+  color: #291522;
+}
+
+.page .modalInput:focus,
+.page .modalTextarea:focus,
+.page .modalSelect:focus {
+  border-color: #e72e87;
+}
+
+/* Social masthead and featured event */
+.page .container {
+  gap: 30px;
+}
+
+.page .header {
+  min-height: 230px;
+  justify-content: center;
+  padding: 28px clamp(24px, 4vw, 48px);
+  border: 1px solid #28131d;
+  border-radius: 20px;
+  background-color: #0d0b0e;
+  background-image:
+    linear-gradient(90deg, rgba(8, 6, 9, 0.16), rgba(8, 6, 9, 0.02)),
+    url("/social-arcs.png");
+  background-position: center 54%;
+  background-size: cover;
+  box-shadow: 0 18px 44px rgba(49, 16, 33, 0.18);
+}
+
+.page .headerIndex {
+  color: #fff;
+}
+
+.page .headerIndex::before {
+  width: 3px;
+  height: 22px;
+  background: #f00063;
+  content: "";
+}
+
+.page .headerIndex span:first-child,
+.page .registered {
+  color: #f00063;
+}
+
+.page .title {
+  color: #fff;
+  font-size: clamp(54px, 8vw, 104px);
+}
+
+.titleAccent,
+.socialsTitleAccent {
+  color: #f00063;
+}
+
+.page .featuredCard {
+  position: relative;
+  overflow: hidden;
+  padding: 30px clamp(24px, 3vw, 40px);
+  border: 1px solid #e8d4de;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 45% 95% at 100% 100%, rgba(245, 0, 94, 0.1), transparent 75%),
+    #fff;
+  box-shadow: 0 12px 32px rgba(63, 24, 43, 0.08);
+}
+
+.page .featuredTopRow,
+.page .featuredContent,
+.page .featuredActions {
+  position: relative;
+  z-index: 1;
+}
+
+.page .featuredTopRow {
+  align-items: center;
+}
+
+.page .featuredBadges {
+  gap: 10px;
+}
+
+.page .featuredPill {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #ed075f;
+  color: #fff;
+}
+
+.page .divTag {
+  padding: 7px 12px;
+  border: 1px solid #c9c4c7;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #211a1e;
+}
+
+.page .countdownBadge {
+  color: #e51d68;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.page .featuredContent {
+  gap: 12px;
+}
+
+.page .dateTimeGrid {
+  gap: 18px;
+  padding: 4px 0 14px;
+  border-bottom: 0;
+}
+
+.page .dateBlock {
+  gap: 10px;
+}
+
+.featuredIcon {
+  color: #ed075f;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.dateDivider {
+  width: 1px;
+  height: 20px;
+  background: #d7cbd1;
+}
+
+.page .dateValue {
+  font-size: 13px;
+}
+
+.page .featuredHeading {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 48px);
+}
+
+.page .featuredActions {
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 0;
+}
+
+.featuredStatus {
+  color: #30242b;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.featuredArrow {
+  color: #ed075f;
+  font-family: var(--font-mono);
+  font-size: 32px;
+  line-height: 1;
+  text-decoration: none;
+  transition: transform 0.18s ease;
+}
+
+.featuredArrow:hover {
+  transform: translate(3px, -3px);
+}
+
+/* Social channel cards */
+.page .socialsSection {
+  gap: 24px;
+  padding: 18px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.page .socialsIndexRow {
+  color: #181317;
+}
+
+.page .socialsIndex {
+  color: #ed075f;
+}
+
+.page .socialsTitle {
+  color: #181317;
+}
+
+.page .socialsSubtitle {
+  max-width: 860px;
+  color: #51454c;
+}
+
+.page .socialsGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.page .socialCard {
+  min-height: 220px;
+  padding: 24px 26px;
+  border: 1px solid #c9c4c7;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse 75% 78% at 100% 100%, rgba(237, 7, 95, 0.14), transparent 72%),
+    linear-gradient(135deg, #fff 0%, #fff 60%, #fff8fb 100%);
+  color: #1c171a;
+  box-shadow: none;
+  backdrop-filter: none;
+  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.page .socialCard:hover {
+  border-color: #ed075f;
+  background:
+    radial-gradient(ellipse 95% 85% at 100% 100%, rgba(237, 7, 95, 0.32), transparent 70%),
+    linear-gradient(135deg, #111 0%, #111 58%, #241018 100%);
+  color: #fff;
+  transform: none;
+  box-shadow: 0 10px 28px rgba(55, 19, 37, 0.18), 0 0 18px rgba(237, 7, 95, 0.13);
+}
+
+.page .socialNum {
+  color: #ed075f;
+}
+
+.page .socialBadge {
+  border-color: #f5c2d7;
+  border-radius: 7px;
+  background: #fde7f0;
+  color: #21171c;
+}
+
+.page .socialName {
+  color: #171316;
+}
+
+.page .socialHandle {
+  color: #51454c;
+}
+
+.page .socialDesc {
+  color: #51454c;
+}
+
+.page .socialCardFooter {
+  border-color: #e7dfe3;
+}
+
+.page .socialMetric {
+  color: #40343b;
+}
+
+.page .socialLinkAction,
+.page .socialArrow {
+  color: #ed075f;
+}
+
+.page .socialCard:hover .socialName,
+.page .socialCard:hover .socialDesc,
+.page .socialCard:hover .socialMetric {
+  color: #fff;
+}
+
+.page .socialCard:hover .socialHandle {
+  color: #ff6fa5;
+}
+
+.page .socialCard:hover .socialBadge {
+  border-color: #ed075f;
+  background: transparent;
+  color: #fff;
+}
+
+.page .socialCard:hover .socialLinkAction,
+.page .socialCard:hover .socialArrow,
+.page .socialCard:hover .socialNum {
+  color: #ff3b87;
+}
+
+@media (max-width: 760px) {
+  .page .header {
+    min-height: 190px;
+    padding: 24px 20px;
+  }
+
+  .page .dateTimeGrid {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .dateDivider {
+    display: none;
+  }
+
+  .page .socialsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .page .socialCard {
+    min-height: 200px;
+    padding: 20px;
+  }
+}
+
+.page .featuredActions {
+  justify-content: flex-start;
+}
+
+.featuredCountdown,
+.eventDetailsCountdown {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eventDetailEyebrow {
+  color: #d51f75;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.featuredDetailsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #30242b;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.featuredDetailsButton span:last-child {
+  color: #ed075f;
+  font-size: 22px;
+  transition: transform 0.18s ease;
+}
+
+.featuredDetailsButton:hover span:last-child {
+  transform: translate(3px, -3px);
+}
+
+.eventCardActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.eventCardDetails {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #d51f75;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.eventCardDetails:hover {
+  color: #a81659;
+}
+
+.eventDetailsOverlay {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(31, 14, 23, 0.58);
+  backdrop-filter: blur(7px);
+}
+
+.eventDetailsDialog {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: min(720px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: clamp(22px, 4vw, 36px);
+  border: 1px solid #efb6d0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 80px rgba(47, 15, 32, 0.28);
+}
+
+.eventDetailsHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.eventDetailsTitle {
+  margin: 8px 0 0;
+  color: #20141b;
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.08;
+}
+
+.eventDetailsClose {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ead3de;
+  border-radius: 50%;
+  background: #fff8fb;
+  color: #5b3e4c;
+  cursor: pointer;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.eventDetailsClose:hover {
+  border-color: #ed075f;
+  color: #d51f75;
+}
+
+.eventDetailsFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.eventDetailsFacts > div {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #f0dce5;
+  border-radius: 10px;
+  background: #fffafd;
+}
+
+.eventDetailsFacts dt {
+  margin-bottom: 7px;
+  color: #d51f75;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.eventDetailsFacts dd {
+  margin: 0;
+  color: #241a20;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.eventDetailsPurpose {
+  padding: 18px;
+  border-left: 3px solid #ed075f;
+  border-radius: 0 10px 10px 0;
+  background: #fff4f8;
+}
+
+.eventDetailsPurpose h3 {
+  margin: 0 0 8px;
+  color: #26171f;
+  font-size: 16px;
+}
+
+.eventDetailsPurpose p,
+.eventDetailsRegistration p {
+  margin: 0;
+  color: #64535d;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.eventDetailsRegistration {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #eadce3;
+}
+
+.eventDetailsRegistration > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.eventDetailsRegister {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding: 12px 16px;
+  border: 1px solid #ed075f;
+  border-radius: 9px;
+  background: #ed075f;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.eventDetailsRegister:hover {
+  border-color: #c81968;
+  background: #c81968;
+}
+
+@media (max-width: 600px) {
+  .eventDetailsDialog {
+    gap: 18px;
+    max-height: 90vh;
+  }
+
+  .eventDetailsFacts {
+    grid-template-columns: 1fr;
+  }
+
+  .eventDetailsFacts > div {
+    padding: 12px;
+  }
+
+  .eventDetailsRegistration {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .eventDetailsRegister {
+    width: 100%;
+  }
+}

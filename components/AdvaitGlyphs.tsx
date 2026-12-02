@@ -19,12 +19,6 @@ export const GLYPH_VIEWBOX = {
   Dot: "0 0 32 100",
 };
 
-interface GlyphProps {
-  fillProgress?: number; // 0 to 1 vertical liquid color fill
-  className?: string;
-  style?: React.CSSProperties;
-}
-
 export function StencilGlyph({
   glyph,
   filled = true,

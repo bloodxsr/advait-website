@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { users, divisions, pointsEntries } from "@/db/schema";
 import { sql, eq, desc, and } from "drizzle-orm";
+import { getUserDisplayName } from "@/lib/user-display";
 
 export async function getMembersByDivision(divisionSlug?: string) {
   const conditions = [];
@@ -24,6 +25,7 @@ export async function getMembersByDivision(divisionSlug?: string) {
       bio: users.bio,
       avatarUrl: users.avatarUrl,
       techStack: users.techStack,
+      memberTags: users.memberTags,
       github: users.github,
       linkedin: users.linkedin,
       portfolio: users.portfolio,
@@ -40,7 +42,10 @@ export async function getMembersByDivision(divisionSlug?: string) {
     .groupBy(users.id, divisions.name, divisions.slug)
     .orderBy(desc(users.isLeader), desc(users.isDivisionLead), users.name);
 
-  return result;
+  return result.map((member) => ({
+    ...member,
+    name: getUserDisplayName(member.name, member.role),
+  }));
 }
 
 export async function getMemberById(memberId: string) {
@@ -56,7 +61,9 @@ export async function getMemberById(memberId: string) {
       department: users.department,
       bio: users.bio,
       avatarUrl: users.avatarUrl,
+      coverImageUrl: users.coverImageUrl,
       techStack: users.techStack,
+      memberTags: users.memberTags,
       github: users.github,
       linkedin: users.linkedin,
       portfolio: users.portfolio,
@@ -73,5 +80,7 @@ export async function getMemberById(memberId: string) {
     .groupBy(users.id, divisions.name, divisions.slug)
     .limit(1);
 
-  return member || null;
+  return member
+    ? { ...member, name: getUserDisplayName(member.name, member.role) }
+    : null;
 }

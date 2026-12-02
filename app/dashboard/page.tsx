@@ -66,6 +66,7 @@ export default function Dashboard() {
               ...prev,
               name: p.name || prev.name,
               email: p.email || prev.email,
+              avatarUrl: p.avatarUrl || "",
               headline: p.headline || prev.headline,
               year: p.year || prev.year,
               section: p.section || prev.section,
@@ -203,7 +204,16 @@ export default function Dashboard() {
             {/* Avatar & Operator Identity */}
             <div className={styles.avatarBlock}>
               <div className={styles.avatarCircle}>
-                <span className={styles.initials}>{getInitials(profile.name)}</span>
+                {profile.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    className={styles.avatarImage}
+                    src={profile.avatarUrl}
+                    alt={`${profile.name} profile picture`}
+                  />
+                ) : (
+                  <span className={styles.initials}>{getInitials(profile.name)}</span>
+                )}
               </div>
               <div className={styles.activeBeacon}>
                 <span className={styles.beaconDot} />
@@ -219,7 +229,7 @@ export default function Dashboard() {
                   <span className={styles.divisionPill}>Admin</span>
                 )}
                 <span className={styles.divisionPill}>
-                  [RED] RESEARCH &amp; ENGINEERING
+                  Research &amp; Engineering
                 </span>
               </div>
 
@@ -298,7 +308,7 @@ export default function Dashboard() {
             title="Inspect points audit and verification breakdown"
           >
             <div className={styles.hudTop}>
-              <span className={styles.hudIndex}>[METRIC 01]</span>
+              <span className={styles.hudIndex}>Metric 01</span>
               <span className={styles.hudStatusTag}>ACTIVE EVALUATION</span>
             </div>
             <div className={styles.hudMain}>
@@ -306,7 +316,7 @@ export default function Dashboard() {
               <span className={styles.hudUnit}>PTS</span>
             </div>
             <div className={styles.hudLabelRow}>
-              <span className={styles.hudLabel}>ADVAIT KARMA ACCRUAL</span>
+              <span className={styles.hudLabel}>POINTS EARNED</span>
               <span className={styles.hudInspect}>View Ledger ↗</span>
             </div>
             {/* Progress bar towards next tier */}
@@ -331,7 +341,7 @@ export default function Dashboard() {
             title="Open collective leaderboard"
           >
             <div className={styles.hudTop}>
-              <span className={styles.hudIndex}>[METRIC 02]</span>
+              <span className={styles.hudIndex}>Metric 02</span>
               <span className={styles.hudStatusTag}>STANDING</span>
             </div>
             <div className={styles.hudMain}>
@@ -354,21 +364,21 @@ export default function Dashboard() {
             title="Switch to Artifacts & PRs tab"
           >
             <div className={styles.hudTop}>
-              <span className={styles.hudIndex}>[METRIC 03]</span>
+              <span className={styles.hudIndex}>Metric 03</span>
               <span className={styles.hudStatusTag}>BUILDS</span>
             </div>
             <div className={styles.hudMain}>
               <span className={styles.hudValue}>
                 {profile.projects.length + profile.research.length}
               </span>
-              <span className={styles.hudUnit}>ARTIFACTS</span>
+              <span className={styles.hudUnit}>PROJECTS</span>
             </div>
             <div className={styles.hudLabelRow}>
-              <span className={styles.hudLabel}>DEPLOYED ARCHITECTURES</span>
+              <span className={styles.hudLabel}>CURRENT WORK</span>
               <span className={styles.hudInspect}>View Builds ↓</span>
             </div>
             <p className={styles.hudMicroDesc}>
-              {profile.projects.length} Repositories · {profile.research.length} Manuscripts.
+              {profile.projects.length} projects · {profile.research.length} research items.
             </p>
           </div>
 
@@ -379,19 +389,19 @@ export default function Dashboard() {
             title="Switch to Credentials tab"
           >
             <div className={styles.hudTop}>
-              <span className={styles.hudIndex}>[METRIC 04]</span>
+              <span className={styles.hudIndex}>Metric 04</span>
               <span className={styles.hudStatusTag}>VERIFIED</span>
             </div>
             <div className={styles.hudMain}>
               <span className={styles.hudValue}>{profile.certificates.length}</span>
-              <span className={styles.hudUnit}>CREDENTIALS</span>
+              <span className={styles.hudUnit}>CERTIFICATES</span>
             </div>
             <div className={styles.hudLabelRow}>
-              <span className={styles.hudLabel}>ON-CHAIN AUDITED</span>
+              <span className={styles.hudLabel}>VERIFIED</span>
               <span className={styles.hudInspect}>Inspect ↗</span>
             </div>
             <p className={styles.hudMicroDesc}>
-              Cryptographically signed proof certificates.
+              Awards and certificates you have added.
             </p>
           </div>
         </section>
@@ -404,7 +414,7 @@ export default function Dashboard() {
               activeTab === "overview" ? styles.tabBtnActive : ""
             }`}
           >
-            <span className={styles.tabTitle}>OVERVIEW &amp; WORKSTREAMS</span>
+            <span className={styles.tabTitle}>OVERVIEW</span>
           </button>
 
           <button
@@ -414,7 +424,7 @@ export default function Dashboard() {
             }`}
           >
             <span className={styles.tabTitle}>
-              ARTIFACTS &amp; REPOSITORIES ({filteredProjects.length})
+              PROJECTS ({filteredProjects.length})
             </span>
           </button>
 
@@ -425,7 +435,7 @@ export default function Dashboard() {
             }`}
           >
             <span className={styles.tabTitle}>
-              RESEARCH DISPATCHES ({filteredResearch.length})
+              RESEARCH &amp; WRITING ({filteredResearch.length})
             </span>
           </button>
 
@@ -436,7 +446,7 @@ export default function Dashboard() {
             }`}
           >
             <span className={styles.tabTitle}>
-              VERIFIED CREDENTIALS ({profile.certificates.length})
+              CERTIFICATES ({profile.certificates.length})
             </span>
           </button>
 
@@ -446,7 +456,7 @@ export default function Dashboard() {
               activeTab === "karma" ? styles.tabBtnActive : ""
             }`}
           >
-            <span className={styles.tabTitle}>KARMA AUDIT STREAM</span>
+            <span className={styles.tabTitle}>POINTS</span>
           </button>
         </nav>
 
@@ -459,8 +469,8 @@ export default function Dashboard() {
               <article className={styles.dossierPanel}>
                 <div className={styles.panelHeader}>
                   <div className={styles.panelTitleRow}>
-                    <span className={styles.panelIndex}>[BIO]</span>
-                    <h3 className={styles.panelTitle}>OPERATOR BIOGRAPHY</h3>
+                    <span className={styles.panelIndex}>About</span>
+                    <h3 className={styles.panelTitle}>ABOUT ME</h3>
                   </div>
                   <Link href="/dashboard/edit" className={styles.panelEditLink}>
                     Edit ↗
@@ -468,16 +478,16 @@ export default function Dashboard() {
                 </div>
                 <p className={styles.bioBody}>
                   {profile.bio ||
-                    "Building systems, distributed AI pipelines, and open-source software. Passionate about autonomous agents, local model run-times, and verifiable computation."}
+                    "Add a short introduction about yourself, what you enjoy learning, or what you hope to build."}
                 </p>
                 <div className={styles.bioMetaFooter}>
                   <div className={styles.bioMetaEntry}>
                     <span className={styles.bioMetaLabel}>ROLE:</span>
-                    <span className={styles.bioMetaValue}>Core Systems Fellow</span>
+                    <span className={styles.bioMetaValue}>{profile.role === "admin" ? "Admin" : "Member"}</span>
                   </div>
                   <div className={styles.bioMetaEntry}>
-                    <span className={styles.bioMetaLabel}>SECURITY CLEARANCE:</span>
-                    <span className={styles.bioMetaValue}>TIER 03 · KERNEL</span>
+                    <span className={styles.bioMetaLabel}>POINTS BADGE:</span>
+                    <span className={styles.bioMetaValue}>{currentTier.name}</span>
                   </div>
                 </div>
               </article>
@@ -486,7 +496,7 @@ export default function Dashboard() {
               <article className={styles.dossierPanel}>
                 <div className={styles.panelHeader}>
                   <div className={styles.panelTitleRow}>
-                    <span className={styles.panelIndex}>[NET]</span>
+                    <span className={styles.panelIndex}>Links</span>
                     <h3 className={styles.panelTitle}>CONNECTED REPOSITORIES &amp; PROFILES</h3>
                   </div>
                   <Link href="/dashboard/edit" className={styles.panelEditLink}>
@@ -501,7 +511,7 @@ export default function Dashboard() {
                     className={styles.networkItem}
                   >
                     <div className={styles.networkIdentity}>
-                      <span className={styles.networkName}>GitHub Identity</span>
+                      <span className={styles.networkName}>GitHub</span>
                       <span className={styles.networkHandle}>
                         {profile.github ? profile.github.replace("https://github.com/", "@") : "@operator"}
                       </span>
@@ -516,7 +526,7 @@ export default function Dashboard() {
                     className={styles.networkItem}
                   >
                     <div className={styles.networkIdentity}>
-                      <span className={styles.networkName}>Professional Dossier</span>
+                      <span className={styles.networkName}>LinkedIn profile</span>
                       <span className={styles.networkHandle}>LinkedIn Verified</span>
                     </div>
                     <span className={styles.networkArrow}>↗</span>
@@ -529,7 +539,7 @@ export default function Dashboard() {
                     className={styles.networkItem}
                   >
                     <div className={styles.networkIdentity}>
-                      <span className={styles.networkName}>Public Web Node</span>
+                      <span className={styles.networkName}>Portfolio</span>
                       <span className={styles.networkHandle}>
                         {profile.portfolio ? profile.portfolio.replace("https://", "") : "advait.collective"}
                       </span>
@@ -564,7 +574,7 @@ export default function Dashboard() {
               <article className={styles.dossierPanel}>
                 <div className={styles.panelHeader}>
                   <div className={styles.panelTitleRow}>
-                    <span className={styles.panelIndex}>[CI/CD]</span>
+                    <span className={styles.panelIndex}>Projects</span>
                     <h3 className={styles.panelTitle}>CONTINUOUS PR EVALUATIONS</h3>
                   </div>
                   <Link href="/hall-of-builders" className={styles.panelEditLink}>
@@ -614,7 +624,7 @@ export default function Dashboard() {
               <article className={styles.dossierPanel}>
                 <div className={styles.panelHeader}>
                   <div className={styles.panelTitleRow}>
-                    <span className={styles.panelIndex}>[LOG]</span>
+                    <span className={styles.panelIndex}>Activity</span>
                     <h3 className={styles.panelTitle}>RECENT POINT ACCRUAL STREAM</h3>
                   </div>
                   <button
@@ -650,11 +660,11 @@ export default function Dashboard() {
 
         {/* ── TAB CONTENT: [02] ARTIFACTS & REPOSITORIES ───────────────────── */}
         {activeTab === "artifacts" && (
-          <section className={styles.tabSection} aria-label="Artifacts and repositories">
+          <section className={styles.tabSection} aria-label="Projects">
             <div className={styles.tabSectionHeader}>
               <div>
                 <h3 className={styles.tabSectionTitle}>
-                  COLLECTIVE REPOSITORY ARTIFACTS
+                  PROJECTS
                 </h3>
                 <p className={styles.tabSectionDesc}>
                   Open architectures, distributed engines, and tools authored or maintained by this operator.
@@ -667,7 +677,7 @@ export default function Dashboard() {
 
             {filteredProjects.length === 0 ? (
               <div className={styles.emptyState}>
-                <p className={styles.emptyPrompt}>NO ARTIFACTS FOUND</p>
+                <p className={styles.emptyPrompt}>NO PROJECTS FOUND</p>
                 <p className={styles.emptyText}>
                   No active builds match tag &quot;{activeTagFilter}&quot;.
                 </p>
@@ -724,14 +734,14 @@ export default function Dashboard() {
             <div className={styles.tabSectionHeader}>
               <div>
                 <h3 className={styles.tabSectionTitle}>
-                  RESEARCH VAULT MANUSCRIPTS
+                  RESEARCH &amp; WRITING
                 </h3>
                 <p className={styles.tabSectionDesc}>
-                  Peer-reviewed technical notes, systems benchmarks, and theoretical dispatches.
+                  Research notes, project reports, and useful guides.
                 </p>
               </div>
               <Link href="/hall-of-flames" className={styles.sectionCtaBtn}>
-                Submit Manuscript ↗
+                Share writing ↗
               </Link>
             </div>
 
@@ -784,14 +794,14 @@ export default function Dashboard() {
             <div className={styles.tabSectionHeader}>
               <div>
                 <h3 className={styles.tabSectionTitle}>
-                  ACCREDITED CREDENTIALS &amp; CITATIONS
+                  CERTIFICATES &amp; AWARDS
                 </h3>
                 <p className={styles.tabSectionDesc}>
-                  Cryptographically signed certificates, competitive hackathon recognitions, and domain verifications.
+                  Add certificates, event awards, and other achievements.
                 </p>
               </div>
               <Link href="/dashboard/edit" className={styles.sectionCtaBtn}>
-                + Add Credential
+                + Add Certificate
               </Link>
             </div>
 
@@ -829,10 +839,10 @@ export default function Dashboard() {
             <div className={styles.tabSectionHeader}>
               <div>
                 <h3 className={styles.tabSectionTitle}>
-                  KARMA AUDIT LEDGER // TELEMETRY
+                  POINTS HISTORY
                 </h3>
                 <p className={styles.tabSectionDesc}>
-                  Full transaction history of points awarded through pull request diffs, benchmark evaluations, and hackathon milestones.
+                  See points earned from projects, events, and helping the community.
                 </p>
               </div>
               <div className={styles.karmaTotalPill}>
@@ -847,16 +857,16 @@ export default function Dashboard() {
                   <tr>
                     <th>DATE</th>
                     <th>CONTRIBUTION ACTIVITY</th>
-                    <th>TARGET REPOSITORY / INITIATIVE</th>
+                    <th>PROJECT / ACTIVITY</th>
                     <th>DIVISION</th>
-                    <th style={{ textAlign: "right" }}>KARMA DELTA</th>
+                    <th style={{ textAlign: "right" }}>POINTS</th>
                   </tr>
                 </thead>
                 <tbody>
                   {SAMPLE_KARMA_LEDGER.length === 0 ? (
                     <tr>
                       <td colSpan={5} style={{ textAlign: "center", padding: "36px 16px", color: "#71717a", fontFamily: "var(--font-mono)", fontSize: "12px" }}>
-                        No karma transactions recorded yet. Points awarded by administrators or approved pull requests will appear here.
+                        No points recorded yet. Points from approved work will appear here.
                       </td>
                     </tr>
                   ) : (
@@ -878,10 +888,10 @@ export default function Dashboard() {
 
             <div className={styles.karmaRulesCard}>
               <h4 className={styles.karmaRulesTitle}>
-                HOW ADVAIT KARMA IS EVALUATED
+                HOW POINTS ARE AWARDED
               </h4>
               <p className={styles.karmaRulesDesc}>
-                Points are governed by automated GitHub Actions CI/CD workflows and division chairs. Merged PRs award +40 to +120 points based on AST complexity and test coverage. Hackathons award up to +180 points. Published research notes in the Hall of Flames award +100 points.
+                Points are awarded for useful work, including completed projects, event support, and published writing.
               </p>
               <div className={styles.rulesActionRow}>
                 <Link href="/hall-of-builders" className={styles.rulesActionBtn}>
@@ -912,7 +922,7 @@ export default function Dashboard() {
                 <div className={styles.modalHeader}>
                   <div className={styles.modalTitleGroup}>
                     <span className={styles.modalCategoryBadge}>
-                      {activeModal.item.type} Repository Artifact
+                      {activeModal.item.type} project
                     </span>
                     <h2 className={styles.modalTitle}>
                       {activeModal.item.name}
@@ -929,7 +939,7 @@ export default function Dashboard() {
                 <div className={styles.modalBody}>
                   <p className={styles.modalDesc}>
                     {activeModal.item.desc ||
-                      "Autonomous multi-agent execution framework with lightweight peer consensus, fault-tolerant RPC synchronization, and low-latency client bindings."}
+                      "A community project built with care and shared openly."}
                   </p>
                   <div className={styles.modalMetaGrid}>
                     <div className={styles.metaField}>
@@ -937,7 +947,7 @@ export default function Dashboard() {
                       <span className={styles.metaFieldValue}>MIT Open Architecture</span>
                     </div>
                     <div className={styles.metaField}>
-                      <span className={styles.metaFieldLabel}>Core Stack</span>
+                      <span className={styles.metaFieldLabel}>Tools used</span>
                       <span className={styles.metaFieldValue}>Rust / TypeScript</span>
                     </div>
                     <div className={styles.metaField}>
@@ -945,9 +955,9 @@ export default function Dashboard() {
                       <span className={styles.metaFieldValue}>Primary Contributor</span>
                     </div>
                     <div className={styles.metaField}>
-                      <span className={styles.metaFieldLabel}>CI/CD Status</span>
+                      <span className={styles.metaFieldLabel}>Status</span>
                       <span className={styles.metaFieldValue} style={{ color: "#30d158" }}>
-                        ● Passing All Benchmarks
+                        ● In good shape
                       </span>
                     </div>
                   </div>
@@ -977,7 +987,7 @@ export default function Dashboard() {
                 <div className={styles.modalHeader}>
                   <div className={styles.modalTitleGroup}>
                     <span className={styles.modalCategoryBadge}>
-                      Verified Credential Record
+                      Certificate
                     </span>
                     <h2 className={styles.modalTitle}>
                       {activeModal.item.name}
@@ -997,7 +1007,7 @@ export default function Dashboard() {
                     <strong>
                       {activeModal.item.issuer || "Accredited Body"}
                     </strong>{" "}
-                    validating mastery in distributed computing, machine learning, and system architecture.
+                    recognizing learning, participation, or achievement.
                   </p>
                   <div className={styles.modalMetaGrid}>
                     <div className={styles.metaField}>

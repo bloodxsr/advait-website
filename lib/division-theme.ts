@@ -22,10 +22,10 @@ export function getDivisionTheme(division?: string | null): DivisionTheme {
 }
 
 export function getPointsBadge(points: number): { label: string; tier: string } {
-  if (points >= 1000) return { label: "Founding Architect", tier: "Tier 1" };
-  if (points >= 700) return { label: "Protocol Steward", tier: "Tier 2" };
-  if (points >= 400) return { label: "Core Specialist", tier: "Tier 3" };
-  if (points >= 200) return { label: "Core Builder", tier: "Tier 4" };
-  if (points >= 100) return { label: "Initiate Builder", tier: "Tier 5" };
+  if (points >= 1000) return { label: "Top Builder", tier: "Tier 1" };
+  if (points >= 700) return { label: "Core Member", tier: "Tier 2" };
+  if (points >= 400) return { label: "Skilled Builder", tier: "Tier 3" };
+  if (points >= 200) return { label: "Active Builder", tier: "Tier 4" };
+  if (points >= 100) return { label: "New Member", tier: "Tier 5" };
   return { label: "New Builder", tier: "Starter" };
 }

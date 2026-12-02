@@ -5,8 +5,7 @@ import styles from "./CountdownTimer.module.css";
 
 interface CountdownTimerProps {
   targetDate: string | Date;
-  variant?: "hero" | "badge" | "preview";
-  label?: string;
+  variant?: "hero" | "badge" | "preview" | "social";
 }
 
 interface TimeRemaining {
@@ -42,7 +41,7 @@ function calculateTimeRemaining(targetDate: string | Date): TimeRemaining {
   return { days, hours, minutes, seconds, isUpcoming: true, isLive: false, isConcluded: false };
 }
 
-export function CountdownTimer({ targetDate, variant = "badge", label }: CountdownTimerProps) {
+export function CountdownTimer({ targetDate, variant = "badge" }: CountdownTimerProps) {
   const [mounted, setMounted] = useState(false);
   const [time, setTime] = useState<TimeRemaining>(() => calculateTimeRemaining(targetDate));
 
@@ -83,7 +82,15 @@ export function CountdownTimer({ targetDate, variant = "badge", label }: Countdo
 
   // Variant: HERO / PREVIEW
   return (
-    <div className={variant === "preview" ? styles.previewWidget : undefined}>
+    <div
+      className={
+        variant === "preview"
+          ? styles.previewWidget
+          : variant === "social"
+          ? styles.socialClock
+          : undefined
+      }
+    >
       {variant === "preview" && (
         <div className={styles.previewHeader}>
           <span className={styles.previewTitle}>LIVE COUNTDOWN PREVIEW</span>

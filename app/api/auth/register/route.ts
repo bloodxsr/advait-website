@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
-import { divisions, users } from "@/db/schema";
+import { users } from "@/db/schema";
 import { registerSchema } from "@/lib/validators/auth";
 import { createSessionToken, COOKIE_NAME } from "@/lib/auth";
 import { eq } from "drizzle-orm";
@@ -23,12 +23,10 @@ export async function POST(req: Request) {
       email,
       password,
       github,
-      divisionSlug,
       intentNote,
       department,
       year,
       section,
-      divisionId,
     } = result.data;
 
     // Check existing email
@@ -45,16 +43,6 @@ export async function POST(req: Request) {
       );
     }
 
-    let resolvedDivisionId = divisionId;
-    if (!resolvedDivisionId && divisionSlug) {
-      const [division] = await db
-        .select({ id: divisions.id })
-        .from(divisions)
-        .where(eq(divisions.slug, divisionSlug))
-        .limit(1);
-      resolvedDivisionId = division?.id;
-    }
-
     // Hash password & insert user (role is strictly 'user')
     const passwordHash = await bcrypt.hash(password, 10);
     const [newUser] = await db
@@ -64,12 +52,12 @@ export async function POST(req: Request) {
         email: email.toLowerCase(),
         passwordHash,
         role: "user",
+        memberTags: ["non-advait-member"],
         github: github || null,
         bio: intentNote || null,
         department: department || null,
         year: year || null,
         section: section || null,
-        divisionId: resolvedDivisionId || null,
       })
       .returning({
         id: users.id,

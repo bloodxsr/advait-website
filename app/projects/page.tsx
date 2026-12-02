@@ -18,6 +18,8 @@ interface Project {
   stars: string;
   version: string;
   author: string;
+  leadId: string | null;
+  leadAvatar: string | null;
   authorType: "Community Team" | "Individual Dev" | "Group Team";
   link: string;
   tags: string[];
@@ -27,7 +29,6 @@ export default function ProjectsPage() {
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>("all");
   const [search, setSearch] = useState("");
   const [projectsList, setProjectsList] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
 
   // Submission modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -163,6 +164,8 @@ export default function ProjectsPage() {
               stars: "1.2k",
               version: "v1.0.0",
               author: p.leadName || "Advait Core",
+              leadId: p.leadId || null,
+              leadAvatar: p.leadAvatar || null,
               authorType: authorType as any,
               link: p.link || "https://github.com/advait-collective",
               tags,
@@ -175,8 +178,6 @@ export default function ProjectsPage() {
         }
       } catch (err) {
         console.error("Failed to fetch projects:", err);
-      } finally {
-        if (isMounted) setLoading(false);
       }
     }
     loadProjects();
@@ -378,18 +379,35 @@ export default function ProjectsPage() {
                     <div className={styles.authorMeta}>
                       <span className={styles.langPill}>{p.lang}</span>
                       <span className={styles.metaDot}>·</span>
-                      <span className={styles.authorText}>{p.author}</span>
+                      {p.leadAvatar ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img className={styles.authorAvatar} src={p.leadAvatar} alt="" />
+                      ) : null}
+                      {p.leadId ? (
+                        <Link href={`/profile/${p.leadId}`} className={styles.authorText}>
+                          {p.author}
+                        </Link>
+                      ) : (
+                        <span className={styles.authorText}>{p.author}</span>
+                      )}
                     </div>
 
-                    <a
-                      href={p.link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={styles.repoLink}
-                    >
-                      <span>Repository</span>
-                      <span>↗</span>
-                    </a>
+                    <div className={styles.projectLinks}>
+                      {p.leadId && (
+                        <Link href={`/messages?with=${p.leadId}`} className={styles.memberLink}>
+                          Message
+                        </Link>
+                      )}
+                      <a
+                        href={p.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={styles.repoLink}
+                      >
+                        <span>Repository</span>
+                        <span>↗</span>
+                      </a>
+                    </div>
                   </div>
                 </article>
               ))}

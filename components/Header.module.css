@@ -325,6 +325,190 @@
   color: #ffffff;
 }
 
+.notificationButton {
+  position: relative;
+  display: inline-grid;
+  width: 34px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4f4f5;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.notificationButton:hover,
+.notificationButton[aria-expanded="true"] {
+  border-color: rgba(244, 114, 182, 0.7);
+  background: rgba(244, 114, 182, 0.12);
+}
+
+.notificationButton svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.notificationCount {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border: 2px solid #0b0b0d;
+  border-radius: 999px;
+  background: #ec4899;
+  color: #fff;
+  font: 700 9px/12px var(--font-mono);
+  text-align: center;
+}
+
+.notificationPanel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 28px;
+  z-index: 2;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(520px, calc(100vh - 84px));
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(16, 16, 19, 0.97);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: blur(28px);
+  backdrop-filter: blur(28px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-8px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+}
+
+.notificationPanelOpen {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.scrolled .notificationPanel {
+  top: calc(100% + 8px);
+  right: 0;
+}
+
+.notificationHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px;
+  border-bottom: 1px solid #29272a;
+}
+
+.notificationHeader > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.notificationHeader strong {
+  color: #fafafa;
+  font-size: 13px;
+}
+
+.notificationHeader span {
+  color: #a1a1aa;
+  font-size: 10px;
+}
+
+.notificationHeader button {
+  border: 0;
+  background: transparent;
+  color: #f9a8d4;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.notificationHeader button:hover {
+  color: #fff;
+}
+
+.notificationList {
+  max-height: min(430px, calc(100vh - 150px));
+  overflow-y: auto;
+}
+
+.notificationItem {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 16px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notificationItem:hover,
+.notificationUnread {
+  background: rgba(244, 114, 182, 0.07);
+}
+
+.notificationItemTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.notificationItemTop strong {
+  color: #f4f4f5;
+  font-size: 11px;
+}
+
+.notificationUnreadDot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #ec4899;
+}
+
+.notificationBody {
+  color: #c4c4ca;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.notificationItem time {
+  color: #82828a;
+  font: 9px var(--font-mono);
+}
+
+.notificationEmpty,
+.notificationError {
+  margin: 0;
+  padding: 18px 16px;
+  color: #a1a1aa;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.notificationError {
+  color: #fca5a5;
+}
+
 /* ==========================================================================
    Swiss Editorial Dropdown Sheet (Smooth Glide Entrance)
    ========================================================================== */
@@ -636,5 +820,9 @@
   .dropdown {
     right: 12px;
     width: calc(100vw - 24px);
+  }
+
+  .notificationPanel {
+    right: 12px;
   }
 }

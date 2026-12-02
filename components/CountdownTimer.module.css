@@ -173,3 +173,49 @@
   font-size: 10px;
   color: #a1a1aa;
 }
+
+.socialClock .heroClock {
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.socialClock .digitBox {
+  min-width: 58px;
+  padding: 8px 10px;
+  border-color: #f1bfd4;
+  border-radius: 8px;
+  background: #fff4f8;
+  box-shadow: none;
+}
+
+.socialClock .digitBox:hover {
+  border-color: #ed075f;
+  box-shadow: 0 0 12px rgba(237, 7, 95, 0.14);
+}
+
+.socialClock .digitVal {
+  color: #24131b;
+  font-size: 22px;
+}
+
+.socialClock .digitUnit,
+.socialClock .colon {
+  color: #d51f75;
+}
+
+.socialClock .liveStatus {
+  border-color: rgba(237, 7, 95, 0.35);
+  background: rgba(237, 7, 95, 0.08);
+  color: #d51f75;
+}
+
+.socialClock .liveDot {
+  background: #ed075f;
+  box-shadow: 0 0 10px rgba(237, 7, 95, 0.5);
+}
+
+.socialClock .concludedStatus {
+  border-color: #e8d6df;
+  background: #fff8fb;
+  color: #786573;
+}

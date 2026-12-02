@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { createSessionToken, COOKIE_NAME, getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { getUserDisplayName } from "@/lib/user-display";
 
 export async function GET() {
   try {
@@ -30,10 +31,33 @@ export async function GET() {
       return NextResponse.json({ authenticated: false, user: null });
     }
 
-    return NextResponse.json({
+    const displayName = getUserDisplayName(user.name, user.role);
+    const response = NextResponse.json({
       authenticated: true,
-      user,
+      user: { ...user, name: displayName },
     });
+
+    if (
+      session.name !== displayName ||
+      session.email !== user.email ||
+      session.role !== user.role
+    ) {
+      const token = await createSessionToken({
+        userId: user.id,
+        name: displayName,
+        email: user.email,
+        role: user.role as "user" | "admin",
+      });
+      response.cookies.set(COOKIE_NAME, token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7,
+      });
+    }
+
+    return response;
   } catch (error) {
     console.error("Session lookup error:", error);
     return NextResponse.json({ authenticated: false, user: null });

@@ -7,6 +7,7 @@ import styles from "./team.module.css";
 
 interface DivisionLeader {
   id: string;
+  profileId?: string;
   name: string;
   initials: string;
   role: string;
@@ -15,6 +16,7 @@ interface DivisionLeader {
   yearDept: string;
   desc: string;
   image: string;
+  quote: string;
   deliverable: string;
   num: string;
 }
@@ -24,48 +26,54 @@ const VP_AND_TECH_LEAD = [
     id: "vice-president",
     name: "Vice President",
     role: "Vice President",
-    desc: "Coordinates divisions, governance, and collective operations.",
+    desc: "Helps teams work together and keeps club activities moving.",
+    quote: "A good team makes room for everyone to contribute.",
+    image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=600&q=80",
   },
   {
     id: "tech-lead",
     name: "Aarav",
     role: "Tech Lead",
-    desc: "Created and maintains the Advait website, platforms, and engineering systems.",
+    desc: "Created and maintains the Advait website and its core features.",
+    quote: "Keep it simple, make it useful, and keep it working.",
+    image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80",
   },
 ];
 
 const DIVISION_DESCRIPTIONS: Record<string, { what: string; not: string }> = {
   RED: {
-    what: "AI systems, software, research, low-level engineering, and open technical experiments.",
-    not: "Marketing, event planning, visual identity, or game production.",
+    what: "Builds software, explores new technology, and works on research projects.",
+    not: "Outreach, event planning, visual design, or game production.",
   },
   OPS: {
-    what: "Outreach, partnerships, sponsorships, public communication, and community growth.",
-    not: "Core software development, research coding, or game engineering.",
+    what: "Connects with partners, shares club news, and welcomes new members.",
+    not: "Building software, running research projects, or making games.",
   },
   EVED: {
-    what: "Hacknights, workshops, talks, salons, events, and project launches.",
-    not: "Routine research implementation or visual brand design.",
+    what: "Plans Hacknights, workshops, talks, meetups, and project launches.",
+    not: "Everyday software work or the club's visual design.",
   },
   Creatives: {
-    what: "Brand identity, website visuals, social media, posters, photography, and storytelling.",
-    not: "Backend engineering, game development, or academic research.",
+    what: "Creates the club's look, social posts, posters, photos, and stories.",
+    not: "Building software, making games, or running research projects.",
   },
   GameVeda: {
-    what: "Games, simulations, 3D worlds, graphics, physics, and interactive experiences.",
-    not: "Brand campaigns, event operations, or general outreach.",
+    what: "Makes games, simulations, 3D projects, and other interactive experiences.",
+    not: "Club promotion, event planning, or general outreach.",
   },
 };
 
 const CLUB_LEADER = {
   id: "",
   name: "Aditya B. Ray",
+  isAdmin: true,
   initials: "AB",
   role: "Club Leader",
-  titleBadge: "EXECUTIVE STEWARD",
-  yearDept: "Year 4 · Computer Science & Engineering",
-  term: "Active Term 2026",
-  bio: "Advancing autonomous systems, open architectures, and empowering our builders to ship world-class systems with clarity and care. Directing research across distributed consensus, WebGPU compute shaders, and deep generative models.",
+  titleBadge: "CLUB LEADER",
+  yearDept: "Club leader",
+  term: "Club leadership",
+  bio: "Helps the club stay focused, support its members, and turn ideas into useful projects.",
+  quote: "The best work happens when people build together.",
   image:
     "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
   oversight: ["RED", "OPS", "EVED", "Creatives", "GameVeda"],
@@ -81,8 +89,9 @@ const DIVISION_LEADERS: DivisionLeader[] = [
     divisionCode: "RED",
     divisionName: "Research & Engineering Division",
     yearDept: "Year 3 · Computer Science & Engineering",
-    desc: "Low-level kernel runtimes, edge model quantization, distributed multi-agent consensus protocols, and WebGPU compute shaders.",
-    deliverable: "AetherSwarm Engine v0.9",
+    desc: "Builds software and tries new ideas through hands-on projects.",
+    quote: "Learn by making something real.",
+    deliverable: "Current RED project",
     image:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80",
   },
@@ -95,8 +104,9 @@ const DIVISION_LEADERS: DivisionLeader[] = [
     divisionCode: "OPS",
     divisionName: "Outreach, PR & Sponsorships",
     yearDept: "Year 3 · Information Technology",
-    desc: "Institutional partnerships, open-source developer grants, tech ecosystem alliances, and external public communications.",
-    deliverable: "Open Dev Grant Registry",
+    desc: "Builds partnerships and helps more people discover the club.",
+    quote: "Good connections help good ideas travel.",
+    deliverable: "Current OPS project",
     image:
       "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=600&q=80",
   },
@@ -109,8 +119,9 @@ const DIVISION_LEADERS: DivisionLeader[] = [
     divisionCode: "EVED",
     divisionName: "Events & Ventures Execution Division",
     yearDept: "Year 4 · Electronics & Communication",
-    desc: "Flagship hackathons, architecture salons, technical workshop cohorts, demo days, and early-stage venture incubator spinouts.",
-    deliverable: "Quarterly Tech Salons",
+    desc: "Brings people together for Hacknights, workshops, and talks.",
+    quote: "Make time to meet, share, and try things.",
+    deliverable: "Current EVED project",
     image:
       "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80",
   },
@@ -123,8 +134,9 @@ const DIVISION_LEADERS: DivisionLeader[] = [
     divisionCode: "Creatives",
     divisionName: "Creatives & Social Media",
     yearDept: "Year 3 · Media Informatics & Design",
-    desc: "Brutalist design systems, generative visual identity, editorial typography, product UX architecture, and community dispatches.",
-    deliverable: "Advait Stencil Identity System",
+    desc: "Shapes the club's visual style and shares what members are making.",
+    quote: "Good design makes ideas easier to understand.",
+    deliverable: "Current Creatives project",
     image:
       "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80",
   },
@@ -137,8 +149,9 @@ const DIVISION_LEADERS: DivisionLeader[] = [
     divisionCode: "GameVeda",
     divisionName: "Game Development Division",
     yearDept: "Year 3 · Computer Science & Engineering",
-    desc: "Unreal Engine 5 architectures, procedural physics engines, custom HLSL render passes, and next-gen interactive virtual environments.",
-    deliverable: "Procedural Terrain Voxel Engine",
+    desc: "Creates games and interactive projects for people to explore.",
+    quote: "Play is another way to learn.",
+    deliverable: "Current GameVeda project",
     image:
       "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=600&q=80",
   },
@@ -177,7 +190,6 @@ function TeamAvatar({
 export default function TeamPage() {
   const [members, setMembers] = useState<any[]>([]);
   const [divisionsList, setDivisionsList] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadData() {
@@ -193,8 +205,6 @@ export default function TeamPage() {
         if (divData.divisions) setDivisionsList(divData.divisions);
       } catch (err) {
         console.error("Failed to load team data:", err);
-      } finally {
-        setLoading(false);
       }
     }
     loadData();
@@ -208,10 +218,12 @@ export default function TeamPage() {
         name: dbLeader.name,
         initials: dbLeader.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase(),
         role: "Club Leader",
-        titleBadge: "EXECUTIVE STEWARD",
+        titleBadge: "CLUB LEADER",
         yearDept: `${dbLeader.year || "Term"} · ${dbLeader.department || "AI & Distributed Systems"}`,
-        term: "Active Term 2026",
+        term: "Club leadership",
         bio: dbLeader.bio || CLUB_LEADER.bio,
+        quote: dbLeader.bio || CLUB_LEADER.quote,
+        isAdmin: dbLeader.role === "admin",
         image: dbLeader.avatarUrl || CLUB_LEADER.image,
         oversight: ["RED", "OPS", "EVED", "Creatives", "GameVeda"],
       }
@@ -225,6 +237,7 @@ export default function TeamPage() {
         );
         return {
           id: div.id,
+          profileId: leadUser?.id,
           num: String(i + 1).padStart(2, "0"),
           name: leadUser ? leadUser.name : `Lead · ${div.slug}`,
           initials: leadUser
@@ -233,9 +246,10 @@ export default function TeamPage() {
           role: "Division Lead",
           divisionCode: div.slug,
           divisionName: div.name,
-          yearDept: leadUser?.year ? `${leadUser.year} · ${leadUser.department || "Engineering"}` : "Active Term · 2026",
+          yearDept: leadUser?.year ? `${leadUser.year} · ${leadUser.department || "Member"}` : "Division lead",
           desc: div.desc,
-          deliverable: `${div.slug} Core Artifact`,
+          quote: leadUser?.bio || DIVISION_LEADERS[i % DIVISION_LEADERS.length]?.quote || "",
+          deliverable: `${div.slug} project`,
           image: leadUser?.avatarUrl || DIVISION_LEADERS[i % DIVISION_LEADERS.length]?.image,
         };
       })
@@ -248,20 +262,19 @@ export default function TeamPage() {
           <div className={styles.headerTop}>
             <div className={styles.headerIndex}>
               <span>00</span>
-              <span>STEWARDSHIP / DIRECTORY</span>
+              <span>OUR TEAM</span>
             </div>
             <div className={styles.headerMeta}>
               <span>·</span>
-              <span>5 WORKING GROUPS</span>
+              <span>5 TEAMS</span>
               <span>·</span>
-              <span>AUTONOMOUS EXECUTION</span>
+              <span>WORKING TOGETHER</span>
             </div>
           </div>
 
           <div className={styles.titleRow}>
             <div className={styles.titleWrap}>
-              <h1 className={styles.title}>STEWARDSHIP</h1>
-              <span className={styles.registered}>®</span>
+              <h1 className={styles.title}>OUR TEAM</h1>
             </div>
           </div>
 
@@ -288,10 +301,10 @@ export default function TeamPage() {
           <div className={styles.sectionHeader}>
             <div className={styles.sectionIndex}>
               <span>01</span>
-              <span>EXECUTIVE STEWARDSHIP</span>
+              <span>CLUB LEADER</span>
             </div>
             <span className={styles.sectionMeta}>
-              Collective Leadership · General Direction
+              Leads the club and supports every team
             </span>
           </div>
 
@@ -304,8 +317,8 @@ export default function TeamPage() {
                 className={styles.leaderAvatar}
               />
               <div className={styles.mediaMeta}>
-                <span className={styles.mediaTag}>[00 · LEAD]</span>
-                <span className={styles.mediaStatus}>ACTIVE STEWARD</span>
+                <span className={styles.mediaTag}>Club leader</span>
+                <span className={styles.mediaStatus}>Current team</span>
               </div>
             </div>
 
@@ -318,16 +331,22 @@ export default function TeamPage() {
                     </span>
                     <span className={styles.termBadge}>{leaderObj.term}</span>
                   </div>
-                  <h2 className={styles.leaderName}>{leaderObj.name}</h2>
+                  <h2 className={styles.leaderName}>
+                    {leaderObj.name}
+                    {"isAdmin" in leaderObj && leaderObj.isAdmin && (
+                      <span className={styles.adminTag}>Admin</span>
+                    )}
+                  </h2>
                   <p className={styles.leaderDept}>{leaderObj.yearDept}</p>
                 </div>
               </div>
 
               <p className={styles.leaderBio}>{leaderObj.bio}</p>
+              <blockquote className={styles.personQuote}>{leaderObj.quote}</blockquote>
 
               <div className={styles.oversightBlock}>
                 <span className={styles.oversightTitle}>
-                  Divisions Under Oversight:
+                  Teams they support:
                 </span>
                 <div className={styles.oversightBadges}>
                   {leaderObj.oversight.map((code) => (
@@ -340,7 +359,7 @@ export default function TeamPage() {
 
               <div className={styles.leaderFooter}>
                 <span className={styles.contactHint}>
-                  For governance inquiries:
+                  Contact:
                 </span>
                 <a
                   href="mailto:leader@advait.collective"
@@ -359,7 +378,7 @@ export default function TeamPage() {
             <div className={styles.sectionIndex}>
               <span>Leadership</span>
             </div>
-            <span className={styles.sectionMeta}>Executive support · Engineering systems</span>
+            <span className={styles.sectionMeta}>Club support · Website and technology</span>
           </div>
           <div className={styles.divisionGrid}>
             {VP_AND_TECH_LEAD.map((person, index) => (
@@ -368,11 +387,12 @@ export default function TeamPage() {
                   <span className={styles.roleTag}>{person.role}</span>
                 </div>
                 <div className={styles.cardMediaRow}>
-                  <div className={styles.divisionAvatar}>
-                    <span className={styles.fallbackInitials}>
-                      {index === 0 ? "VP" : "AR"}
-                    </span>
-                  </div>
+                  <TeamAvatar
+                    src={person.image}
+                    alt={person.name}
+                    initials={index === 0 ? "VP" : "AR"}
+                    className={styles.divisionAvatar}
+                  />
                   <div className={styles.nameBlock}>
                     <h3 className={styles.divisionCardName}>{person.name}</h3>
                     <span className={styles.divisionDept}>ADVAIT Leadership</span>
@@ -380,6 +400,7 @@ export default function TeamPage() {
                 </div>
                 <div className={styles.divisionDetails}>
                   <p className={styles.divisionDesc}>{person.desc}</p>
+                  <blockquote className={styles.personQuote}>{person.quote}</blockquote>
                 </div>
               </article>
             ))}
@@ -391,10 +412,10 @@ export default function TeamPage() {
           <div className={styles.sectionHeader}>
             <div className={styles.sectionIndex}>
               <span>02</span>
-              <span>DIVISION LEADS / WORKING GROUPS</span>
+              <span>TEAM LEADS / DIVISIONS</span>
             </div>
             <span className={styles.sectionMeta}>
-              5 Autonomous Working Units · 2026 Term
+              5 teams with a clear focus
             </span>
           </div>
 
@@ -443,25 +464,28 @@ export default function TeamPage() {
                           <span className={styles.divisionDept}>{leader.yearDept}</span>
                         </div>
                       </div>
+                      <blockquote className={styles.personQuote}>{leader.quote}</blockquote>
                       <div className={styles.cardFooter}>
                         <div className={styles.deliverableWrap}>
-                          <span className={styles.deliverableLabel}>Current Artifact</span>
+                          <span className={styles.deliverableLabel}>Current project</span>
                           <span className={styles.deliverableVal}>{leader.deliverable}</span>
                         </div>
-                        <Link href={`/profile/${leader.id}`} className={styles.divisionLink}>
-                          <span>Artifact · Profile</span>
-                          <span>↗</span>
-                        </Link>
+                        {leader.profileId && (
+                          <Link href={`/profile/${leader.profileId}`} className={styles.divisionLink}>
+                            <span>View profile</span>
+                            <span>↗</span>
+                          </Link>
+                        )}
                       </div>
                     </article>
 
                     <article className={styles.scopeCard}>
                       <div className={styles.scopeBlock}>
-                        <span className={styles.scopeLabel}>This division does</span>
+                        <span className={styles.scopeLabel}>What this team works on</span>
                         <p>{copy.what}</p>
                       </div>
                       <div className={styles.scopeBlock}>
-                        <span className={styles.scopeLabel}>Outside this division</span>
+                        <span className={styles.scopeLabel}>Handled by other teams</span>
                         <p>{copy.not}</p>
                       </div>
                     </article>

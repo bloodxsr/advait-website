@@ -141,9 +141,6 @@ export function ArchitecturalHero() {
             <Link href="/team" className={styles.dirItem}>
               <span className={styles.dirNum}>Team</span> Stewardship roster ↗
             </Link>
-            <Link href="/events" className={styles.dirItem}>
-              <span className={styles.dirNum}>Social</span> Advait&apos;s social ↗
-            </Link>
             <Link href="/hall-of-flames" className={styles.dirItem}>
               <span className={styles.dirNum}>Flames</span> Selected work ↗
             </Link>
@@ -152,7 +149,7 @@ export function ArchitecturalHero() {
           {/* Right Column: Social Redirects, Status & Scroll */}
           <div className={styles.statusCol}>
             <div className={styles.socialBlock}>
-              <span className={styles.socialLabel}>[NETWORK / REDIRECTS]</span>
+              <span className={styles.socialLabel}>COMMUNITY LINKS</span>
               <div className={styles.socialList}>
                 <a
                   href="https://instagram.com"

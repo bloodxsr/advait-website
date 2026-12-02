@@ -375,6 +375,35 @@
   max-width: 820px;
 }
 
+.personQuote {
+  margin: 0;
+  padding: 14px 16px;
+  border-left: 3px solid #f472b6;
+  border-radius: 0 8px 8px 0;
+  background: rgba(244, 114, 182, 0.08);
+  color: #fce7f3;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.adminTag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 10px;
+  padding: 4px 8px;
+  border: 1px solid rgba(244, 114, 182, 0.45);
+  border-radius: 999px;
+  background: rgba(244, 114, 182, 0.12);
+  color: #f9a8d4;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
 .oversightBlock {
   display: flex;
   flex-direction: column;

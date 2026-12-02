@@ -5,23 +5,38 @@ import { useEffect, useState, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import styles from "./Header.module.css";
 
+interface HeaderNotification {
+  id: string;
+  kind: "submission" | "social" | "member-tag";
+  title: string;
+  body: string;
+  href: string;
+  createdAt: string;
+  readAt: string | null;
+}
+
 const publicLinks = [
-  { href: "/projects", label: "Projects", tag: "Artifacts", num: "01" },
+  { href: "/projects", label: "Projects", tag: "Explore", num: "01" },
   { href: "/hall-of-builders", label: "Hall of Builders", tag: "Leaderboard", num: "02" },
-  { href: "/team", label: "Meet our Team", tag: "Stewardship", num: "03" },
+  { href: "/team", label: "Meet our Team", tag: "Team", num: "03" },
   { href: "/hall-of-flames", label: "Hall of Flames", tag: "Archive", num: "04" },
-  { href: "/events", label: "Advait's Social", tag: "Salons & Network", num: "05" },
   { href: "/resources", label: "Resources", tag: "Library", num: "06" },
 ];
 
+const socialLink = { href: "/events", label: "Advait's Social", tag: "Events & Social", num: "05" };
+
 const memberLinks = [
   ...publicLinks,
-  { href: "/publish", label: "Submit Artifact", tag: "Submit", num: "07" },
+  socialLink,
+  { href: "/messages", label: "Messages", tag: "Inbox", num: "10" },
+  { href: "/publish", label: "Submit Work", tag: "Submit", num: "07" },
   { href: "/dashboard", label: "Dashboard", tag: "Personal", num: "08" },
 ];
 
 const adminLinks = [
   ...publicLinks,
+  socialLink,
+  { href: "/messages", label: "Messages", tag: "Inbox", num: "10" },
   { href: "/publish", label: "Publish", tag: "Publish", num: "07" },
   { href: "/dashboard", label: "Dashboard", tag: "Personal", num: "08" },
   { href: "/admin", label: "Admin Portal", tag: "Admin", num: "09" },
@@ -34,6 +49,10 @@ export function Header() {
   const [communityOpen, setCommunityOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [notifications, setNotifications] = useState<HeaderNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationError, setNotificationError] = useState("");
   const pathname = usePathname();
   const router = useRouter();
   const headerRef = useRef<HTMLElement>(null);
@@ -75,6 +94,46 @@ export function Header() {
     };
   }, [pathname]);
 
+  useEffect(() => {
+    if (!isLoggedIn) return;
+
+    let active = true;
+    const loadNotifications = async () => {
+      try {
+        const response = await fetch("/api/notifications", { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Could not load notifications.");
+        }
+        if (active) {
+          setNotifications(data.notifications || []);
+          setUnreadCount(data.unreadCount || 0);
+          setNotificationError("");
+        }
+      } catch (error) {
+        if (active) {
+          setNotificationError(
+            error instanceof Error ? error.message : "Could not load notifications."
+          );
+        }
+      }
+    };
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadNotifications();
+    };
+
+    void loadNotifications();
+    const intervalId = window.setInterval(refreshWhenVisible, 45_000);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [isLoggedIn]);
+
   // Handle scroll and outside clicks
   useEffect(() => {
     const handleScroll = () => {
@@ -82,12 +141,16 @@ export function Header() {
     };
 
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setNotificationsOpen(false);
+      }
     };
 
     const handleOutsideClick = (e: MouseEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
+        setNotificationsOpen(false);
       }
     };
 
@@ -113,10 +176,65 @@ export function Header() {
     document.cookie = "advait_role=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 UTC";
     setIsLoggedIn(false);
     setIsAdmin(false);
+    setNotifications([]);
+    setUnreadCount(0);
+    setNotificationsOpen(false);
     setMenuOpen(false);
     setEducationalOpen(false);
     setCommunityOpen(false);
     window.location.href = "/";
+  };
+
+  const handleNotificationClick = async (notification: HeaderNotification) => {
+    if (!notification.readAt) {
+      try {
+        const response = await fetch("/api/notifications", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notificationId: notification.id }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Could not mark notification as read.");
+        }
+        setNotifications((current) =>
+          current.map((item) =>
+            item.id === notification.id ? { ...item, readAt: new Date().toISOString() } : item
+          )
+        );
+        setUnreadCount((current) => Math.max(0, current - 1));
+      } catch (error) {
+        setNotificationError(
+          error instanceof Error ? error.message : "Could not mark notification as read."
+        );
+        return;
+      }
+    }
+
+    setNotificationsOpen(false);
+    router.push(notification.href);
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    try {
+      const response = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markAllRead: true }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Could not mark notifications as read.");
+      }
+      const readAt = new Date().toISOString();
+      setNotifications((current) => current.map((item) => ({ ...item, readAt })));
+      setUnreadCount(0);
+      setNotificationError("");
+    } catch (error) {
+      setNotificationError(
+        error instanceof Error ? error.message : "Could not mark notifications as read."
+      );
+    }
   };
 
   const navLinks = isLoggedIn ? (isAdmin ? adminLinks : memberLinks) : publicLinks;
@@ -188,6 +306,33 @@ export function Header() {
                 <span className={styles.menuLabel}>Menu</span>
               </button>
 
+              {isLoggedIn && (
+                <button
+                  type="button"
+                  className={styles.notificationButton}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setNotificationsOpen((open) => !open);
+                  }}
+                  aria-label={
+                    unreadCount > 0
+                      ? `Notifications, ${unreadCount} unread`
+                      : "Notifications"
+                  }
+                  aria-expanded={notificationsOpen}
+                  aria-controls="header-notifications"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+                  </svg>
+                  {unreadCount > 0 && (
+                    <span className={styles.notificationCount}>
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
+                </button>
+              )}
+
               {/* Login / Member Action */}
               {isLoggedIn ? (
                 <button
@@ -212,6 +357,62 @@ export function Header() {
           )}
         </div>
       </div>
+
+      {isLoggedIn && (
+        <section
+          id="header-notifications"
+          className={`${styles.notificationPanel} ${
+            notificationsOpen ? styles.notificationPanelOpen : ""
+          }`}
+          aria-label="Notifications"
+          aria-hidden={!notificationsOpen}
+        >
+          <div className={styles.notificationHeader}>
+            <div>
+              <strong>Notifications</strong>
+              <span>{unreadCount ? `${unreadCount} unread` : "You're all caught up"}</span>
+            </div>
+            {unreadCount > 0 && (
+              <button type="button" onClick={handleMarkAllNotificationsRead}>
+                Mark all read
+              </button>
+            )}
+          </div>
+          {notificationError && (
+            <p className={styles.notificationError} role="alert">{notificationError}</p>
+          )}
+          {notifications.length === 0 ? (
+            <p className={styles.notificationEmpty}>Updates about your submissions and Social will appear here.</p>
+          ) : (
+            <div className={styles.notificationList}>
+              {notifications.map((notification) => (
+                <button
+                  key={notification.id}
+                  type="button"
+                  className={`${styles.notificationItem} ${
+                    notification.readAt ? "" : styles.notificationUnread
+                  }`}
+                  onClick={() => void handleNotificationClick(notification)}
+                >
+                  <span className={styles.notificationItemTop}>
+                    <strong>{notification.title}</strong>
+                    {!notification.readAt && <span className={styles.notificationUnreadDot} />}
+                  </span>
+                  <span className={styles.notificationBody}>{notification.body}</span>
+                  <time dateTime={notification.createdAt}>
+                    {new Date(notification.createdAt).toLocaleString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </time>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Dropdown Menu (Anchored beneath capsule / bar) */}
       <div

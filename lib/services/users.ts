@@ -3,6 +3,7 @@ import { users, divisions, pointsEntries, profileSections } from "@/db/schema";
 import { eq, sql, asc } from "drizzle-orm";
 import type { z } from "zod";
 import type { updateProfileSchema, profileSectionSchema } from "@/lib/validators/users";
+import { getUserDisplayName } from "@/lib/user-display";
 
 export async function getUserProfile(userId: string) {
   const [user] = await db
@@ -17,7 +18,9 @@ export async function getUserProfile(userId: string) {
       department: users.department,
       bio: users.bio,
       avatarUrl: users.avatarUrl,
+      coverImageUrl: users.coverImageUrl,
       techStack: users.techStack,
+      memberTags: users.memberTags,
       github: users.github,
       linkedin: users.linkedin,
       portfolio: users.portfolio,
@@ -36,6 +39,7 @@ export async function getUserProfile(userId: string) {
     .groupBy(users.id, divisions.name, divisions.slug);
 
   if (!user) return null;
+  const displayUser = { ...user, name: getUserDisplayName(user.name, user.role) };
 
   // Get profile sections
   const sections = await db
@@ -45,7 +49,7 @@ export async function getUserProfile(userId: string) {
     .orderBy(asc(profileSections.position));
 
   return {
-    ...user,
+    ...displayUser,
     sections,
   };
 }
@@ -60,7 +64,9 @@ export async function updateUserProfile(userId: string, input: z.infer<typeof up
     .where(eq(users.id, userId))
     .returning();
 
-  return updated || null;
+  return updated
+    ? { ...updated, name: getUserDisplayName(updated.name, updated.role) }
+    : null;
 }
 
 export async function getUserSections(userId: string) {

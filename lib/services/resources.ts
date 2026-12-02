@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { resources, users, pointsEntries } from "@/db/schema";
+import { resources, users, pointsEntries, notifications } from "@/db/schema";
 import { eq, desc, or, and } from "drizzle-orm";
 import type { z } from "zod";
 import type { createResourceSchema, reviewResourceSchema } from "@/lib/validators/resources";
@@ -87,6 +87,16 @@ export async function submitResource(
         sourceType: "resource",
         sourceId: created.id,
       });
+    } else {
+      await tx.insert(notifications).values({
+        userId,
+        kind: "submission",
+        title: "Resource submitted",
+        body: `Your resource submission "${created.title}" is awaiting review.`,
+        href: "/publish",
+        sourceType: "resource-submission",
+        sourceId: created.id,
+      }).onConflictDoNothing();
     }
 
     return created;
@@ -138,6 +148,19 @@ export async function reviewResource(
         })
         .onConflictDoNothing();
     }
+
+    await tx
+      .insert(notifications)
+      .values({
+        userId: row.submittedBy,
+        kind: "submission",
+        title: `Resource ${input.decision}`,
+        body: `Your resource submission "${row.title}" was ${input.decision}.${input.note ? ` Admin note: ${input.note}` : ""}`,
+        href: "/publish",
+        sourceType: "resource-review",
+        sourceId: row.id,
+      })
+      .onConflictDoNothing();
 
     return row;
   });

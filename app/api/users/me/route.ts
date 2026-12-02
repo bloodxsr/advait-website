@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { createSessionToken, COOKIE_NAME, requireUser } from "@/lib/auth";
 import { getUserProfile, updateUserProfile } from "@/lib/services/users";
 import { updateProfileSchema } from "@/lib/validators/users";
 
@@ -40,7 +40,20 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
+    const refreshedSession = await createSessionToken({
+      userId: updated.id,
+      email: updated.email,
+      name: updated.name,
+      role: updated.role as "user" | "admin",
+    });
     const response = NextResponse.json({ profile: updated });
+    response.cookies.set(COOKIE_NAME, refreshedSession, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
     response.cookies.set("advait_name", encodeURIComponent(updated.name), {
       path: "/",
       maxAge: 60 * 60 * 24 * 7,

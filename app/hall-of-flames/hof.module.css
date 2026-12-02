@@ -315,7 +315,7 @@
   gap: 22px;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   color: #ffffff;
-  cursor: pointer;
+  cursor: default;
   box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
 }
 
@@ -417,6 +417,16 @@
   line-height: 1.2;
 }
 
+.entryTitleLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.entryTitleLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .entryExcerpt {
   margin: 0;
   font-size: 13.5px;
@@ -450,6 +460,21 @@
   border-top: 1px solid #27272a;
 }
 
+.authorGroup,
+.footerActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.authorAvatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .entryCard:hover .cardFooter {
   border-top-color: rgba(255, 255, 255, 0.2);
 }
@@ -458,6 +483,13 @@
   font-family: var(--font-mono);
   font-size: 11.5px;
   color: #a1a1aa;
+  text-decoration: none;
+}
+
+.authorName:hover {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .readLink {

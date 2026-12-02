@@ -4,10 +4,12 @@ import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { uploadWithSignedUrl } from "@/lib/client-upload";
+import { getEventDisplayStatus } from "@/lib/event-status";
 import styles from "./events.module.css";
 
 type EventFilter = "all" | "upcoming" | "past" | "news" | "gallery" | "socials";
 type ContentType = "event" | "news" | "gallery";
+type EventStatus = "upcoming" | "live" | "past" | "news";
 
 interface EventItem {
   id: string;
@@ -18,12 +20,26 @@ interface EventItem {
   title: string;
   date: string;
   rawStartsAt?: string;
+  rawEndsAt?: string;
   time?: string;
   venue?: string;
   desc: string;
-  status: "upcoming" | "past" | "news";
+  status: EventStatus;
   actionText: string;
   imageUrls?: string[];
+  registrationUrl?: string | null;
+}
+
+interface FeaturedEvent {
+  title: string;
+  typeLabel: string;
+  division: string;
+  date: string;
+  rawStartsAt?: string;
+  time: string;
+  venue: string;
+  desc: string;
+  status: EventStatus;
   registrationUrl?: string | null;
 }
 
@@ -38,14 +54,38 @@ interface SocialChannel {
   metric: string;
 }
 
+function formatEventDate(value?: string | null) {
+  if (!value) return "DATE TO BE ANNOUNCED";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "DATE TO BE ANNOUNCED";
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).toUpperCase();
+}
+
+function formatEventTime(value?: string | null) {
+  if (!value) return "TIME TO BE ANNOUNCED";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "TIME TO BE ANNOUNCED";
+  return `${date.toLocaleTimeString("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  })} IST`;
+}
+
 const SOCIAL_CHANNELS: SocialChannel[] = [
   {
     id: "soc-ig",
     num: "01",
     name: "Instagram",
     handle: "@advait.collective",
-    desc: "Visual design essays, generative stencil breakdowns, salon backstage recaps, and collective culture dispatches.",
-    badge: "VISUAL & CULTURE",
+    desc: "Photos, club updates, and highlights from our events.",
+    badge: "Photos & updates",
     url: "https://instagram.com",
     metric: "1.8K Followers",
   },
@@ -54,8 +94,8 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
     num: "02",
     name: "GitHub Organization",
     handle: "github.com/advait-collective",
-    desc: "Open source engineering artifacts: AetherSwarm, LatentMesh WebGPU, ZKML proof verifiers, and client SDKs.",
-    badge: "CODE & REPOSITORIES",
+    desc: "Our open-source projects and the code behind them.",
+    badge: "Projects & code",
     url: "https://github.com",
     metric: "48 Repositories · 120+ PRs",
   },
@@ -64,8 +104,8 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
     num: "03",
     name: "Discord Stage & Lounge",
     handle: "discord.gg/advait",
-    desc: "Real-time builder rooms for RED, OPS, EVED, Creatives, and GameVeda. Live stage broadcasts for all technical salons.",
-    badge: "REAL-TIME COMMUNITY",
+    desc: "Join member chats, project rooms, and live events.",
+    badge: "Chat & events",
     url: "https://discord.com",
     metric: "3,200+ Members Active",
   },
@@ -74,8 +114,8 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
     num: "04",
     name: "X / Twitter",
     handle: "@advait_collective",
-    desc: "Low-latency engineering threads, benchmark differentials, research paper dispatches, and salon reminders.",
-    badge: "SYSTEMS DISPATCHES",
+    desc: "Short club updates and event announcements.",
+    badge: "Club updates",
     url: "https://x.com",
     metric: "Daily Announcements",
   },
@@ -84,8 +124,8 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
     num: "05",
     name: "YouTube Channel",
     handle: "youtube.com/@advait",
-    desc: "Full-length 4K lecture archives, architecture teardown recordings, WebGPU shader workshops, and builder demos.",
-    badge: "VIDEO ARCHIVE",
+    desc: "Watch talks, workshops, and project demos.",
+    badge: "Videos",
     url: "https://youtube.com",
     metric: "Salon Video Vault",
   },
@@ -94,8 +134,8 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
     num: "06",
     name: "Research Newsletter",
     handle: "hello@advait.collective",
-    desc: "Curated fortnightly digest covering state-of-the-art open models, collective grant allocations, and peer review logs.",
-    badge: "EDITORIAL DIGEST",
+    desc: "A regular email with club news, projects, and events.",
+    badge: "Email updates",
     url: "mailto:hello@advait.collective",
     metric: "Fortnightly Docket",
   },
@@ -104,14 +144,12 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
 export default function EventsPage() {
   const [filter, setFilter] = useState<EventFilter>("all");
   const [search, setSearch] = useState("");
-  const [rsvpSuccess, setRsvpSuccess] = useState(false);
   const [eventsList, setEventsList] = useState<EventItem[]>([]);
   const [socialChannels, setSocialChannels] = useState<SocialChannel[]>([]);
-  const [featuredSalon, setFeaturedSalon] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [featuredSalon, setFeaturedSalon] = useState<FeaturedEvent | null>(null);
+  const [eventDetails, setEventDetails] = useState<FeaturedEvent | null>(null);
 
-  // Admin Check & Event Creation Modal State
-  const [isAdmin, setIsAdmin] = useState(false);
+  // Event creation modal state
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
   const [creatingEvent, setCreatingEvent] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -127,17 +165,16 @@ export default function EventsPage() {
     registrationUrl: "",
   });
 
-  // Verify Admin Session
   useEffect(() => {
-    fetch("/api/auth/session")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.user?.role === "admin") {
-          setIsAdmin(true);
-        }
-      })
-      .catch(() => {});
-  }, []);
+    if (!eventDetails) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setEventDetails(null);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [eventDetails]);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -216,21 +253,14 @@ export default function EventsPage() {
       if (evRes.ok) {
         const evData = await evRes.json();
         (evData.events || []).forEach((e: any, idx: number) => {
-          const dateStr = e.startsAt
-            ? new Date(e.startsAt).toLocaleDateString("en-US", {
-                month: "short",
-                day: "2-digit",
-                year: "numeric",
-              }).toUpperCase()
-            : "OCT 2026";
-
-          const status = e.status === "completed" ? "past" : e.kind === "news" ? "news" : "upcoming";
+          const dateStr = formatEventDate(e.startsAt);
+          const status = getEventDisplayStatus(e);
           const typeLabel =
             e.kind === "salon"
-              ? "TECHNICAL SALON"
+              ? "SALON"
               : e.kind === "news"
-              ? "SYSTEM DISPATCH"
-              : "COMMUNITY EVENT";
+              ? "NEWS"
+              : "EVENT";
 
           allItems.push({
             id: e.id,
@@ -241,12 +271,13 @@ export default function EventsPage() {
             title: e.title,
             date: dateStr,
             rawStartsAt: e.startsAt,
-            time: "6:00 PM IST",
+            rawEndsAt: e.endsAt,
+            time: formatEventTime(e.startsAt),
             venue: e.location || "Online & Main Campus",
-            desc: e.description || "Advait technical salon and collective gathering.",
+            desc: e.description || "",
             registrationUrl: e.registrationUrl,
             status,
-            actionText: status === "past" ? "View archive ↗" : "RSVP for session ↗",
+            actionText: status === "past" ? "View event details ↗" : "Open event details ↗",
           });
         });
       }
@@ -270,8 +301,8 @@ export default function EventsPage() {
             sp.type === "gallery"
               ? "PHOTO GALLERY"
               : sp.type === "news"
-              ? "NEWS DISPATCH"
-              : "PHOTO POST";
+              ? "NEWS"
+              : "PHOTO";
 
           allItems.push({
             id: sp.id,
@@ -284,7 +315,7 @@ export default function EventsPage() {
             rawStartsAt: sp.createdAt,
             time: undefined,
             venue: undefined,
-            desc: sp.caption || "Advait social dispatch.",
+            desc: sp.caption || "An update from the Advait community.",
             status: sp.type === "news" ? "news" : "past",
             actionText: sp.type === "news" ? "Read dispatch ↗" : "View photos ↗",
             imageUrls: sp.imageUrls,
@@ -295,21 +326,21 @@ export default function EventsPage() {
       setEventsList(allItems);
       const eventItemsForFeature = allItems.filter((item) => item.type === "event");
       const firstSalon =
-        eventItemsForFeature.find((i) => i.typeLabel.includes("SALON") && i.status === "upcoming") ||
-        eventItemsForFeature.find((i) => i.status === "upcoming") ||
+        eventItemsForFeature.find((i) => i.typeLabel.includes("SALON") && (i.status === "upcoming" || i.status === "live")) ||
+        eventItemsForFeature.find((i) => i.status === "upcoming" || i.status === "live") ||
         eventItemsForFeature[0];
 
       if (firstSalon) {
         setFeaturedSalon({
-          num: "00",
           title: firstSalon.title,
+          typeLabel: firstSalon.typeLabel,
           division: "RED / EVED",
           date: firstSalon.date,
           rawStartsAt: firstSalon.rawStartsAt,
-          time: firstSalon.time || "6:00 PM IST",
-          venue: firstSalon.venue || "Main Campus Auditorium",
+          time: firstSalon.time || "TIME TO BE ANNOUNCED",
+          venue: firstSalon.venue || "LOCATION TO BE ANNOUNCED",
           desc: firstSalon.desc,
-          link: "#rsvp",
+          status: firstSalon.status,
           registrationUrl: firstSalon.registrationUrl,
         });
       } else {
@@ -323,8 +354,8 @@ export default function EventsPage() {
           num: String(idx + 1).padStart(2, "0"),
           name: s.title,
           handle: s.platform === "github" ? "github.com/advait-collective" : `@advait_${s.platform}`,
-          desc: `Official Advait Collective verified platform on ${s.title}.`,
-          badge: `${s.title.toUpperCase()} CHANNEL`,
+          desc: `Follow Advait on ${s.title} for club news and updates.`,
+          badge: `${s.title} updates`,
           url: s.url,
           metric: "Verified Collective Channel",
         }));
@@ -335,8 +366,6 @@ export default function EventsPage() {
       }
     } catch (err) {
       console.error("Failed to fetch events:", err);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -346,13 +375,28 @@ export default function EventsPage() {
 
   const currentSocialChannels = socialChannels.length > 0 ? socialChannels : SOCIAL_CHANNELS;
 
+  const showEventDetails = (event: EventItem | FeaturedEvent) => {
+    setEventDetails({
+      title: event.title,
+      typeLabel: event.typeLabel,
+      division: event.division,
+      date: event.date,
+      rawStartsAt: event.rawStartsAt,
+      time: event.time || "TIME TO BE ANNOUNCED",
+      venue: event.venue || "LOCATION TO BE ANNOUNCED",
+      desc: event.desc,
+      status: event.status,
+      registrationUrl: event.registrationUrl,
+    });
+  };
+
   const filteredEvents = useMemo(() => {
     return eventsList.filter((item) => {
       const matchesFilter =
         filter === "all"
           ? true
           : filter === "upcoming"
-            ? item.status === "upcoming"
+            ? item.status === "upcoming" || item.status === "live"
             : filter === "past"
               ? item.status === "past"
               : filter === "news"
@@ -422,25 +466,49 @@ export default function EventsPage() {
             ))}
           </div>
         )}
-        <p className={styles.eventDescText}>{ev.desc}</p>
+        <p className={styles.eventDescText}>
+          {ev.desc || "Event overview and agenda will be added by the organizer."}
+        </p>
       </div>
 
       <div className={styles.cardFooter}>
         <span className={styles.statusIndicator}>
           {ev.status === "upcoming"
-            ? "● UPCOMING SESSION"
+            ? "● UPCOMING"
+            : ev.status === "live"
+            ? "● LIVE NOW"
             : ev.status === "past"
-              ? "○ ARCHIVED PROCEEDINGS"
-              : "◆ OFFICIAL DISPATCH"}
+            ? "○ PAST EVENT"
+            : "◆ NEWS"}
         </span>
-        {ev.registrationUrl ? (
+        {ev.type === "event" ? (
+          <div className={styles.eventCardActions}>
+            <button
+              type="button"
+              onClick={() => showEventDetails(ev)}
+              className={styles.eventCardDetails}
+            >
+              Details ↗
+            </button>
+            {ev.registrationUrl && (ev.status === "upcoming" || ev.status === "live") && (
+              <a
+                href={ev.registrationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.cardAction}
+              >
+                Register →
+              </a>
+            )}
+          </div>
+        ) : ev.registrationUrl ? (
           <a
             href={ev.registrationUrl}
             target="_blank"
             rel="noopener noreferrer"
             className={styles.cardAction}
           >
-            Register for Docket →
+            Register →
           </a>
         ) : (
           <span className={styles.cardAction}>{ev.actionText}</span>
@@ -460,7 +528,7 @@ export default function EventsPage() {
     <section className={styles.contentSection} id={id} aria-labelledby={`${id}-title`}>
       <div className={styles.contentSectionHeader}>
         <div className={styles.contentSectionIndex}>
-          <span>[{index}]</span>
+          <span>{index}</span>
           <span>{label}</span>
         </div>
         <h2 id={`${id}-title`} className={styles.contentSectionTitle}>{title}</h2>
@@ -473,11 +541,6 @@ export default function EventsPage() {
     </section>
   );
 
-  const handleRsvp = () => {
-    setRsvpSuccess(true);
-    setTimeout(() => setRsvpSuccess(false), 4000);
-  };
-
   return (
     <main className={styles.page}>
       <div className={styles.container}>
@@ -486,7 +549,7 @@ export default function EventsPage() {
           <div className={styles.headerTop}>
             <div className={styles.headerIndex}>
               <span>00</span>
-              <span>CALENDAR &amp; SALONS / ARCHIVE</span>
+              <span>EVENTS &amp; UPDATES</span>
             </div>
             <div className={styles.headerMeta}>
             </div>
@@ -494,8 +557,9 @@ export default function EventsPage() {
 
           <div className={styles.titleRow}>
             <div className={styles.titleWrap}>
-              <h1 className={styles.title}>ADVAIT&apos;S SOCIAL</h1>
-              <span className={styles.registered}>®</span>
+              <h1 className={styles.title}>
+                ADVAIT&apos;S <span className={styles.titleAccent}>SOCIAL</span>
+              </h1>
             </div>
           </div>
 
@@ -509,7 +573,7 @@ export default function EventsPage() {
               </p>
               <div className={styles.headerJumpWrap}>
                 <a href="#socials" className={styles.jumpSocialsLink}>
-                  [04] VIEW COMMUNITY CHANNELS &amp; SOCIAL HUBS ↓
+                  View community links ↓
                 </a>
               </div>
             </div>
@@ -536,24 +600,38 @@ export default function EventsPage() {
             <div className={styles.featuredCard}>
               <div className={styles.featuredTopRow}>
                 <div className={styles.featuredBadges}>
-                  <span className={styles.featuredPill}>Featured Salon</span>
-                  <span className={styles.divTag}>{featuredSalon.division}</span>
+                  <span className={styles.featuredPill}>
+                    {featuredSalon.typeLabel === "SALON" ? "Featured Salon" : "Featured Event"}
+                  </span>
+                  {featuredSalon.division.split("/").map((division: string) => (
+                    <span className={styles.divTag} key={division}>{division.trim()}</span>
+                  ))}
                 </div>
-                <span className={styles.countdownBadge}>● LIVE REGISTRATION OPEN</span>
+                <span className={styles.countdownBadge}>
+                  {featuredSalon.status === "upcoming"
+                    ? featuredSalon.registrationUrl
+                      ? "● LIVE REGISTRATION OPEN"
+                      : "● UPCOMING EVENT"
+                    : featuredSalon.status === "live"
+                    ? "● EVENT LIVE NOW"
+                    : "○ EVENT CONCLUDED · ARCHIVED"}
+                </span>
               </div>
 
               <div className={styles.featuredContent}>
                 <div className={styles.dateTimeGrid}>
                   <div className={styles.dateBlock}>
-                    <span className={styles.dateLabel}>DATE:</span>
+                    <span className={styles.featuredIcon} aria-hidden="true">▦</span>
                     <span className={styles.dateValue}>{featuredSalon.date}</span>
                   </div>
+                  <span className={styles.dateDivider} aria-hidden="true" />
                   <div className={styles.dateBlock}>
-                    <span className={styles.dateLabel}>TIME:</span>
+                    <span className={styles.featuredIcon} aria-hidden="true">◷</span>
                     <span className={styles.dateValue}>{featuredSalon.time}</span>
                   </div>
+                  <span className={styles.dateDivider} aria-hidden="true" />
                   <div className={styles.dateBlock}>
-                    <span className={styles.dateLabel}>LOCATION:</span>
+                    <span className={styles.featuredIcon} aria-hidden="true">⌖</span>
                     <span className={styles.dateValue}>{featuredSalon.venue}</span>
                   </div>
                 </div>
@@ -561,49 +639,116 @@ export default function EventsPage() {
                 <h2 className={styles.featuredHeading}>
                   {featuredSalon.title}
                 </h2>
-                
-                {/* Live Real-time Countdown Timer for Featured Salon */}
-                {featuredSalon.rawStartsAt && (
-                  <div style={{ margin: "16px 0" }}>
-                    <CountdownTimer targetDate={featuredSalon.rawStartsAt} variant="hero" />
+                {featuredSalon.status === "upcoming" && featuredSalon.rawStartsAt && (
+                  <div className={styles.featuredCountdown}>
+                    <span className={styles.eventDetailEyebrow}>COUNTDOWN TO START</span>
+                    <CountdownTimer targetDate={featuredSalon.rawStartsAt} variant="social" />
                   </div>
                 )}
-
-                <p className={styles.featuredDesc}>{featuredSalon.desc}</p>
               </div>
 
               <div className={styles.featuredActions}>
-                {featuredSalon.registrationUrl ? (
-                  <a
-                    href={featuredSalon.registrationUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={styles.rsvpBtn}
-                  >
-                    <span>Register for Docket</span>
-                    <span>→</span>
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleRsvp}
-                    className={styles.rsvpBtn}
-                  >
-                    <span>{rsvpSuccess ? "Registration request sent" : "Register for Docket"}</span>
-                    <span>→</span>
-                  </button>
-                )}
-                <a
-                  href="https://discord.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className={styles.discordBtn}
+                <button
+                  type="button"
+                  onClick={() => showEventDetails(featuredSalon)}
+                  className={styles.featuredDetailsButton}
                 >
-                  Join Discord Stage ↗
-                </a>
+                  <span>{featuredSalon.status === "past" ? "View event details" : "Open event details"}</span>
+                  <span aria-hidden="true">↗</span>
+                </button>
               </div>
             </div>
           </section>
+        )}
+
+        {eventDetails && (
+          <div
+            className={styles.eventDetailsOverlay}
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setEventDetails(null);
+            }}
+          >
+            <section
+              className={styles.eventDetailsDialog}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="event-details-title"
+            >
+              <header className={styles.eventDetailsHeader}>
+                <div>
+                  <span className={styles.eventDetailEyebrow}>
+                    {eventDetails.typeLabel} / {eventDetails.status.toUpperCase()}
+                  </span>
+                  <h2 id="event-details-title" className={styles.eventDetailsTitle}>
+                    {eventDetails.title}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEventDetails(null)}
+                  className={styles.eventDetailsClose}
+                  aria-label="Close event details"
+                  autoFocus
+                >
+                  ×
+                </button>
+              </header>
+
+              {eventDetails.status === "upcoming" && eventDetails.rawStartsAt && (
+                <div className={styles.eventDetailsCountdown}>
+                  <span className={styles.eventDetailEyebrow}>TIME UNTIL THE EVENT</span>
+                  <CountdownTimer targetDate={eventDetails.rawStartsAt} variant="social" />
+                </div>
+              )}
+
+              <dl className={styles.eventDetailsFacts}>
+                <div>
+                  <dt>Date</dt>
+                  <dd>{eventDetails.date}</dd>
+                </div>
+                <div>
+                  <dt>Time</dt>
+                  <dd>{eventDetails.time}</dd>
+                </div>
+                <div>
+                  <dt>Where</dt>
+                  <dd>{eventDetails.venue}</dd>
+                </div>
+              </dl>
+
+              <section className={styles.eventDetailsPurpose}>
+                <h3>Purpose &amp; what to expect</h3>
+                <p>
+                  {eventDetails.desc ||
+                    "The organizer has not added an overview yet. The event aim, agenda, and expected outcomes will appear here once provided."}
+                </p>
+              </section>
+
+              <footer className={styles.eventDetailsRegistration}>
+                <div>
+                  <span className={styles.eventDetailEyebrow}>REGISTRATION</span>
+                  <p>
+                    {eventDetails.status === "past"
+                      ? "Registration has closed for this event."
+                      : eventDetails.registrationUrl
+                      ? "Use the registration link to reserve your place."
+                      : "The organizer has not added a registration link yet."}
+                  </p>
+                </div>
+                {eventDetails.registrationUrl &&
+                  (eventDetails.status === "upcoming" || eventDetails.status === "live") && (
+                    <a
+                      href={eventDetails.registrationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.eventDetailsRegister}
+                    >
+                      Register for event <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+              </footer>
+            </section>
+          </div>
         )}
 
         {/* ── 02. Filter & Search Controls ────────────────────────────────────── */}
@@ -614,7 +759,7 @@ export default function EventsPage() {
               <span className={styles.searchPrompt}>Search</span>
               <input
                 type="text"
-                placeholder="Search salons by topic, date, or division..."
+                placeholder="Search events by title, date, or team..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className={styles.searchInput}
@@ -641,7 +786,7 @@ export default function EventsPage() {
                 className={`${styles.filterPill} ${filter === "all" ? styles.filterPillActive : ""
                   }`}
               >
-                All Gatherings
+                All events
               </button>
               <button
                 type="button"
@@ -661,7 +806,7 @@ export default function EventsPage() {
                 className={`${styles.filterPill} ${filter === "past" ? styles.filterPillActive : ""
                   }`}
               >
-                Archived
+                Past events
               </button>
               <button
                 type="button"
@@ -681,7 +826,7 @@ export default function EventsPage() {
                 className={`${styles.filterPill} ${filter === "gallery" ? styles.filterPillActive : ""
                   }`}
               >
-                Gallery & Photos
+                Photos
               </button>
               <button
                 type="button"
@@ -698,7 +843,7 @@ export default function EventsPage() {
         </section>
 
         {/* ── 03. Dedicated Events, News, and Gallery sections ──────────────── */}
-        <section className={styles.eventsGridSection} aria-label="Events, News, and Galleries">
+        <section id="events" className={styles.eventsGridSection} aria-label="Events, News, and Galleries">
           {filteredEvents.length === 0 ? (
             <div className={styles.emptyState}>
               <span className={styles.emptyPrompt}>No sessions found</span>
@@ -729,24 +874,24 @@ export default function EventsPage() {
               {eventItems.length > 0 && renderContentSection(
                 "events",
                 "03",
-                "CALENDAR / LIVE PROGRAMMING",
-                "EVENTS & SALONS",
+                "UPCOMING & PAST",
+                "EVENTS",
                 eventItems,
                 "No events or salons are currently scheduled."
               )}
               {newsItems.length > 0 && renderContentSection(
                 "news",
                 "04",
-                "EDITORIAL / OFFICIAL DISPATCHES",
-                "NEWS & ANNOUNCEMENTS",
+                "CLUB UPDATES",
+                "NEWS",
                 newsItems,
                 "No official news dispatches have been published."
               )}
               {galleryItems.length > 0 && renderContentSection(
                 "gallery",
                 "05",
-                "VISUAL ARCHIVE / COLLECTIVE MOMENTS",
-                "GALLERIES & PHOTO POSTS",
+                "PHOTOS & GALLERIES",
+                "COMMUNITY PHOTOS",
                 galleryItems,
                 "No photo posts or galleries have been published."
               )}
@@ -762,19 +907,17 @@ export default function EventsPage() {
         >
           <div className={styles.socialsHeader}>
             <div className={styles.socialsIndexRow}>
-              <span className={styles.socialsIndex}>[04]</span>
+              <span className={styles.socialsIndex}>04</span>
               <span className={styles.socialsLabel}>
                 NETWORK DOCKET / SOCIAL REDIRECTS
               </span>
             </div>
             <div className={styles.socialsTitleRow}>
               <h2 className={styles.socialsTitle}>
-                COMMUNITY CHANNELS &amp; SOCIAL HUBS
+                COMMUNITY CHANNELS &amp; <span className={styles.socialsTitleAccent}>SOCIAL HUBS</span>
               </h2>
               <p className={styles.socialsSubtitle}>
-                Advait operates across open network spaces. Connect directly with division stewards,
-                attend salon live stages on Discord, follow visual design essays on Instagram, and
-                fork open-source codebases on GitHub.
+                Follow our updates, join member chats, and explore projects, photos, and recordings.
               </p>
             </div>
           </div>
@@ -790,8 +933,8 @@ export default function EventsPage() {
               >
                 <div className={styles.socialCardTop}>
                   <div className={styles.socialNumBadge}>
-                    <span className={styles.socialNum}>[{soc.num}]</span>
-                    <span className={styles.socialBadge}>[{soc.badge}]</span>
+                    <span className={styles.socialNum}>{soc.num}</span>
+                    <span className={styles.socialBadge}>{soc.badge}</span>
                   </div>
                   <span className={styles.socialArrow}>↗</span>
                 </div>
@@ -818,16 +961,15 @@ export default function EventsPage() {
           <div className={styles.proposeCard}>
             <div className={styles.proposeLeft}>
               <div className={styles.proposeIndex}>
-                <span>[05]</span>
-                <span>SPEAKER &amp; SALON PROPOSALS</span>
+                <span>05</span>
+                <span>SHARE AN EVENT IDEA</span>
               </div>
               <h3 className={styles.proposeTitle}>
-                Want to host an architecture salon or lead a paper reading?
+                Want to host a meetup, workshop, or Hacknight?
               </h3>
               <p className={styles.proposeDesc}>
-                We welcome researchers, founders, and engineers to run interactive sessions
-                on low-level runtimes, zero-knowledge proofs, edge model quantization, or
-                graphics engineering. Advait coordinates auditorium logistics and live streaming.
+                We welcome members and guests to share what they know, work on projects together,
+                and meet other people in the community.
               </p>
             </div>
 
@@ -836,7 +978,7 @@ export default function EventsPage() {
                 href="mailto:events@advait.collective"
                 className={styles.primaryProposeBtn}
               >
-                <span>Propose a Session</span>
+                <span>Suggest an event</span>
                 <span>↗</span>
               </a>
               <Link href="/team" className={styles.secondaryTeamBtn}>
@@ -851,13 +993,13 @@ export default function EventsPage() {
           <div className={styles.modalOverlay} onClick={() => setIsEventModalOpen(false)}>
             <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
               <div className={styles.modalHeader}>
-                <h3 className={styles.modalTitle}>Schedule New Gathering (Admin Direct)</h3>
+                <h3 className={styles.modalTitle}>Create event</h3>
                 <button
                   type="button"
                   onClick={() => setIsEventModalOpen(false)}
                   className={styles.modalCloseBtn}
                 >
-                  [CLOSE]
+                  Close
                 </button>
               </div>
 
@@ -891,7 +1033,7 @@ export default function EventsPage() {
                       <option value="workshop">Hands-on Workshop</option>
                       <option value="hackathon">Hackathon / Sprint</option>
                       <option value="meetup">Community Meetup</option>
-                      <option value="news">Official Dispatch</option>
+                      <option value="news">News</option>
                     </select>
                   </div>
 
@@ -931,7 +1073,7 @@ export default function EventsPage() {
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Register for Docket / Form URL</label>
+                  <label className={styles.formLabel}>Registration link</label>
                   <input
                     type="url"
                     placeholder="https://forms.example.com/event-registration"
@@ -975,10 +1117,10 @@ export default function EventsPage() {
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label className={styles.formLabel}>Description &amp; Agenda</label>
+                  <label className={styles.formLabel}>Purpose &amp; what to expect</label>
                   <textarea
                     rows={3}
-                    placeholder="Keynote topics, speaker credentials, and discussion prompts..."
+                    placeholder="Explain the event aim, what will happen, and what attendees can expect..."
                     value={newEvent.description}
                     onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
                     className={styles.modalTextarea}

@@ -1,5 +1,4 @@
 const fs = require('fs');
-const path = require('path');
 
 // 1. Clean app/admin/page.tsx
 let adminCode = fs.readFileSync('app/admin/page.tsx', 'utf8');

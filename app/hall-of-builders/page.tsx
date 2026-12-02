@@ -6,17 +6,18 @@ import { getDivisionTheme, getPointsBadge } from "@/lib/division-theme";
 import styles from "./builders.module.css";
 
 interface Builder {
+  id: string;
   rank: string;
   name: string;
+  avatarUrl: string | null;
   handle: string;
   role: string;
   division: string;
-  recentPr: string;
-  repo: string;
-  lang: string;
   points: string;
-  prsCount: number;
+  projectCount: number;
   badge: string;
+  badgeTier: string;
+  isAdmin: boolean;
 }
 
 interface CriteriaRule {
@@ -41,75 +42,75 @@ interface TierThreshold {
 const CRITERIA_RULES: CriteriaRule[] = [
   {
     id: "ARCH-01",
-    category: "Core Engine & Systems Architecture",
-    scope: "Autonomous swarm engines, consensus protocols, WebGPU/HLSL compute shaders, or low-latency WASM compiler runtimes.",
-    standard: "Verified AST pass, sub-millisecond latency benchmark diff, >=90% test coverage, and 2 Division Lead approvals.",
+    category: "Software & Tools",
+    scope: "Build a useful new feature, tool, game, or shared project.",
+    standard: "The work runs, tests pass, and two team leads review it.",
     points: "+150 – 300 pts",
     divisions: ["RED", "GameVeda"],
-    multiplier: "1.5× for zero-dependency kernels",
+    multiplier: "Extra points for simple, self-contained tools",
     type: "engineering",
   },
   {
     id: "FEAT-02",
-    category: "Feature Module & API Integration",
-    scope: "New distributed services, client SDK integrations, shader pass implementations, or procedural generation modules.",
-    standard: "Full typed interface contract, unit + integration suites passing, comprehensive RFC documentation.",
+    category: "New Features",
+    scope: "Add a feature or connect an existing tool to a new service.",
+    standard: "The feature works, tests pass, and setup steps are clear.",
     points: "+80 – 150 pts",
     divisions: ["RED", "OPS", "GameVeda", "Creatives"],
     type: "engineering",
   },
   {
     id: "PERF-03",
-    category: "Kernel Latency & Memory Optimization",
-    scope: "Hot-path optimizations, memory leak remediations, WebAssembly bundle tree-shaking, and GPU compute pass tuning.",
-    standard: "Flamegraph or benchmark differential attached in PR demonstrating >=15% latency or memory reduction.",
+    category: "Making Projects Faster",
+    scope: "Improve loading speed, response time, or memory use.",
+    standard: "Show before-and-after results with a test or measurement.",
     points: "+60 – 120 pts",
     divisions: ["RED", "GameVeda"],
-    multiplier: "1.25× if verifiable flamegraph provided",
+    multiplier: "Extra points when results are measured",
     type: "engineering",
   },
   {
     id: "BUG-04",
-    category: "Security & Vulnerability Remediation",
-    scope: "Critical vulnerability patching, concurrent race condition resolution, or formal fuzz test suite generation.",
-    standard: "Reproducible failing unit test case included and resolved; vulnerability disclosure protocol followed.",
+    category: "Fixing Bugs & Safety Issues",
+    scope: "Find and fix a bug or make a project safer to use.",
+    standard: "Show the problem and confirm the fix with a test.",
     points: "+40 – 80 pts",
     divisions: ["ALL DIVISIONS"],
     type: "engineering",
   },
   {
     id: "RES-05",
-    category: "Deep Technical Research Dossier",
-    scope: "Authored whitepaper, algorithmic proofs, cryptographic verification schemas, or Research Vault syllabi.",
-    standard: "Peer-reviewed by RED Research Council; published in Research Vault or Hall of Flames selected archive.",
+    category: "Research & Learning",
+    scope: "Write a research paper, study guide, or clear technical explainer.",
+    standard: "A team member reviews it before it is published.",
     points: "+100 – 200 pts",
     divisions: ["RED", "Creatives"],
-    multiplier: "2.0× for novel mathematical proof",
+    multiplier: "Extra points for original research",
     type: "research",
   },
   {
     id: "SALON-06",
-    category: "Salon & Technical Workshop Leadership",
-    scope: "Hosting an Architecture Salon, conducting live distributed systems code teardown, or hackathon mentorship.",
-    standard: "EVED session telemetry logged, recorded talk archived in Vault, positive attendee score >=4.6.",
+    category: "Events & Workshops",
+    scope: "Host a Hacknight, workshop, talk, or help someone during an event.",
+    standard: "The event takes place and attendees can share feedback.",
     points: "+75 – 120 pts",
     divisions: ["EVED", "RED"],
     type: "community",
   },
   {
     id: "OPS-07",
-    category: "Treasury, CI/CD & Ops Infrastructure",
-    scope: "Automated developer grant distribution smart contracts, self-hosted GitHub Runner farms, or container pipelines.",
-    standard: "Deployed to production cluster with zero uptime regressions; security audited and reproducible.",
+    category: "Keeping the Club Running",
+    scope: "Improve how the club plans, shares information, or manages its tools.",
+    standard: "The change is in use and the team knows how it works.",
     points: "+50 – 100 pts",
     divisions: ["OPS"],
     type: "community",
   },
   {
     id: "REV-08",
-    category: "Peer Code Review & Technical Audit",
-    scope: "In-depth line-by-line review on open collective PRs, identifying subtle edge cases or architectural bottlenecks.",
-    standard: "Meaningful constructive review with suggested diffs, benchmark verifications, or security analysis (capped at 5/week).",
+    category: "Helping Review Work",
+    scope: "Give useful feedback on a project or research paper.",
+    standard: "The feedback is clear, kind, and helps improve the work.",
     points: "+20 – 40 pts",
     divisions: ["ALL DIVISIONS"],
     type: "community",
@@ -118,48 +119,70 @@ const CRITERIA_RULES: CriteriaRule[] = [
 
 const TIER_THRESHOLDS: TierThreshold[] = [
   {
-    tier: "TOP ARCHITECT / RESEARCHER",
+    tier: "TOP BUILDER",
     pts: "3,000+ PTS",
-    privileges: "Grant allocation voting rights, advisory council seat, priority cluster compute access.",
+    privileges: "Help guide club plans and get early access to shared resources.",
     badge: "TIER 01",
     count: "Top 2% Builders",
   },
   {
-    tier: "CORE BUILDER",
+    tier: "CORE MEMBER",
     pts: "2,000 – 2,999 PTS",
-    privileges: "Direct repository commit rights, RFC authorship privilege, hardware & compute grants.",
+    privileges: "Help shape projects and apply for equipment or project support.",
     badge: "TIER 02",
     count: "Top 8% Builders",
   },
   {
-    tier: "DIVISION LEAD",
+    tier: "TEAM LEAD",
     pts: "1,500 – 1,999 PTS",
-    privileges: "Review sign-off authority for division repositories, salon curation lead.",
+    privileges: "Review team work and help plan club events.",
     badge: "TIER 03",
     count: "Division Officers",
   },
   {
-    tier: "ACTIVE CONTRIBUTOR",
+    tier: "ACTIVE MEMBER",
     pts: "500 – 1,499 PTS",
-    privileges: "Verified builder dossier in Hall of Builders, early access to internal alpha releases.",
+    privileges: "Showcase work in the Hall of Builders and try new projects early.",
     badge: "TIER 04",
     count: "Core Community",
   },
   {
-    tier: "INITIATE BUILDER",
+    tier: "NEW BUILDER",
     pts: "100 – 499 PTS",
-    privileges: "First merged pull request badge, collective Discord/Matrix engineering channel access.",
+    privileges: "Get a first-contribution badge and join the project chat.",
     badge: "TIER 05",
     count: "New Entrants",
   },
 ];
 
-// Real builders loaded dynamically from /api/leaderboard
-const BUILDERS: Builder[] = [];
+const TAG_COLORS = [
+  { color: "#fda4af", backgroundColor: "rgba(244, 63, 94, 0.12)", borderColor: "rgba(251, 113, 133, 0.35)" },
+  { color: "#c4b5fd", backgroundColor: "rgba(139, 92, 246, 0.14)", borderColor: "rgba(167, 139, 250, 0.35)" },
+  { color: "#86efac", backgroundColor: "rgba(34, 197, 94, 0.12)", borderColor: "rgba(74, 222, 128, 0.35)" },
+  { color: "#fcd34d", backgroundColor: "rgba(245, 158, 11, 0.12)", borderColor: "rgba(251, 191, 36, 0.35)" },
+  { color: "#7dd3fc", backgroundColor: "rgba(14, 165, 233, 0.12)", borderColor: "rgba(56, 189, 248, 0.35)" },
+  { color: "#f0abfc", backgroundColor: "rgba(217, 70, 239, 0.12)", borderColor: "rgba(232, 121, 249, 0.35)" },
+];
+
+function getTagStyle(label: string) {
+  const hash = Array.from(label).reduce(
+    (value, character) => (value * 31 + character.charCodeAt(0)) >>> 0,
+    0
+  );
+  return TAG_COLORS[hash % TAG_COLORS.length];
+}
+
+const POINT_TIER_STYLES: Record<string, { className: string; icon: string }> = {
+  "Tier 1": { className: "tierOne", icon: "✦" },
+  "Tier 2": { className: "tierTwo", icon: "✧" },
+  "Tier 3": { className: "tierThree", icon: "◆" },
+  "Tier 4": { className: "tierFour", icon: "◇" },
+  "Tier 5": { className: "tierFive", icon: "●" },
+  Starter: { className: "tierStarter", icon: "○" },
+};
 
 export default function HallOfBuildersPage() {
   const [buildersList, setBuildersList] = useState<Builder[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState<"all" | "cycle" | "prs">("all");
   const [criteriaFilter, setCriteriaFilter] = useState<
@@ -172,27 +195,27 @@ export default function HallOfBuildersPage() {
         const res = await fetch("/api/leaderboard");
         const data = await res.json();
         if (data.leaderboard && data.leaderboard.length > 0) {
-          const mapped: Builder[] = data.leaderboard.map((item: any) => ({
-            rank: item.rank.replace("#", ""),
-            name: item.name,
-            handle: `@${item.email.split("@")[0]}`,
-            role: item.headline || (item.role === "admin" ? "Lead Architect" : "Systems Engineer"),
-            division: item.divisionSlug || "RED",
-            recentPr: item.bio || "Active engineering contributions and architectural development",
-            repo: "advait-collective",
-            lang: item.techStack?.[0] || "TypeScript",
-            points: `${item.totalPoints.toLocaleString()} pts`,
-            prsCount: item.projectCount || 0,
-            badge: item.role === "admin"
-              ? "ADMIN"
-              : getPointsBadge(Number(item.totalPoints || 0)).label,
-          }));
+          const mapped: Builder[] = data.leaderboard.map((item: any) => {
+            const pointsBadge = getPointsBadge(Number(item.totalPoints || 0));
+            return {
+              id: item.id,
+              rank: item.rank.replace("#", ""),
+              name: item.name,
+              avatarUrl: item.avatarUrl || null,
+              handle: `@${item.email.split("@")[0]}`,
+              role: item.headline || (item.isLeader ? "Club leader" : item.isDivisionLead ? "Team lead" : "Member"),
+              division: item.divisionSlug || "RED",
+              points: `${item.totalPoints.toLocaleString()} pts`,
+              projectCount: item.projectCount || 0,
+              badge: pointsBadge.label,
+              badgeTier: pointsBadge.tier,
+              isAdmin: item.role === "admin",
+            };
+          });
           setBuildersList(mapped);
         }
       } catch (err) {
         console.error("Failed to fetch live leaderboard:", err);
-      } finally {
-        setLoading(false);
       }
     }
     fetchLeaderboard();
@@ -207,9 +230,7 @@ export default function HallOfBuildersPage() {
         b.handle.toLowerCase().includes(q) ||
         b.role.toLowerCase().includes(q) ||
         b.division.toLowerCase().includes(q) ||
-        b.lang.toLowerCase().includes(q) ||
-        b.repo.toLowerCase().includes(q) ||
-        b.recentPr.toLowerCase().includes(q)
+        (b.isAdmin && "admin".includes(q))
       );
     });
   }, [buildersList, search]);
@@ -227,12 +248,12 @@ export default function HallOfBuildersPage() {
           <div className={styles.headerTop}>
             <div className={styles.headerIndex}>
               <span>00</span>
-              <span>MERITOCRACY / LEADERBOARD</span>
+              <span>MEMBER LEADERBOARD</span>
             </div>
             <div className={styles.headerMeta}>
-              <span>VERIFIED GITHUB ARTIFACTS</span>
+              <span>MEMBER PROJECTS</span>
               <span>·</span>
-              <span>CONTINUOUS EVALUATION</span>
+              <span>POINTS &amp; CONTRIBUTIONS</span>
               <span>·</span>
             </div>
           </div>
@@ -248,20 +269,19 @@ export default function HallOfBuildersPage() {
             <div className={styles.summaryLeftCol}>
               <p className={styles.headerSummary}>
                 <span className={styles.monoIndex}>{`{1}`}</span>
-                Developer meritocracy and verified open-source contributions. Karma points
-                are awarded for merged pull requests, low-latency kernel optimizations,
-                shader development, and verifiable peer reviews across the Advait collective.
+                Members earn points for projects, research, events, and helping each other.
+                Browse the leaderboard to see what the community is working on.
               </p>
               <div className={styles.headerJumpWrap}>
                 <a href="#criteria" className={styles.jumpCriteriaLink}>
-                  [03] VIEW EVALUATION CRITERIA &amp; POINT DISTRIBUTION TABLE ↓
+                  How points work ↓
                 </a>
               </div>
             </div>
             <div className={styles.statsRoster}>
               <div className={styles.statBox}>
-                <span className={styles.statNum}>{buildersList.reduce((acc: number, b) => acc + (b.prsCount || 0), 0)}</span>
-                <span className={styles.statLabel}>Merged PRs</span>
+                <span className={styles.statNum}>{buildersList.reduce((acc: number, b) => acc + b.projectCount, 0)}</span>
+                <span className={styles.statLabel}>Project contributions</span>
               </div>
               <div className={styles.statBox}>
                 <span className={styles.statNum}>{buildersList.length}</span>
@@ -269,7 +289,7 @@ export default function HallOfBuildersPage() {
               </div>
               <div className={styles.statBox}>
                 <span className={styles.statNum}>100%</span>
-                <span className={styles.statLabel}>Verifiable</span>
+                <span className={styles.statLabel}>Reviewed</span>
               </div>
             </div>
           </div>
@@ -283,7 +303,7 @@ export default function HallOfBuildersPage() {
               <span className={styles.searchPrompt}>Search</span>
               <input
                 type="text"
-                placeholder="Filter by builder name, handle, stack, division, or recent commit..."
+                placeholder="Search by member name, username, or division..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className={styles.searchInput}
@@ -320,7 +340,7 @@ export default function HallOfBuildersPage() {
                 className={`${styles.tabBtn} ${activeTab === "cycle" ? styles.tabBtnActive : ""
                   }`}
               >
-                Current cycle
+                This cycle
               </button>
               <button
                 type="button"
@@ -330,7 +350,7 @@ export default function HallOfBuildersPage() {
                 className={`${styles.tabBtn} ${activeTab === "prs" ? styles.tabBtnActive : ""
                   }`}
               >
-                Merged PRs
+                Contributions
               </button>
             </div>
           </div>
@@ -341,9 +361,8 @@ export default function HallOfBuildersPage() {
           {/* Table Header Bar */}
           <div className={styles.tableHeader}>
             <span className={styles.thRank}>RANK</span>
-            <span className={styles.thBuilder}>BUILDER DOSSIER</span>
-            <span className={styles.thPr}>LATEST VERIFIED ARTIFACT / RECENT PR</span>
-            <span className={styles.thMetrics}>KARMA &amp; CONTRIBUTIONS</span>
+            <span className={styles.thBuilder}>MEMBER</span>
+            <span className={styles.thMetrics}>POINTS &amp; CONTRIBUTIONS</span>
           </div>
 
           {/* Roster Rows */}
@@ -364,7 +383,7 @@ export default function HallOfBuildersPage() {
               </div>
             ) : (
               filteredBuilders.map((b) => (
-                <article key={b.handle} className={styles.builderRow}>
+                <article key={b.id} className={styles.builderRow}>
                   {/* Rank Column */}
                   <div className={styles.rankCol}>
                     <span className={styles.rankBadge}>#{b.rank}</span>
@@ -376,8 +395,19 @@ export default function HallOfBuildersPage() {
                   {/* Builder Identity Column */}
                   <div className={styles.builderCol}>
                     <div className={styles.nameRow}>
-                      <span className={styles.builderName}>{b.name}</span>
-                      <span className={styles.handleTag}>{b.handle}</span>
+                      <Link href={`/profile/${b.id}`} className={styles.builderAvatarLink}>
+                        <span className={styles.builderAvatar}>
+                          {b.avatarUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={b.avatarUrl} alt="" />
+                          ) : (
+                            b.name.split(" ").map((word) => word[0]).join("").slice(0, 2).toUpperCase()
+                          )}
+                        </span>
+                      </Link>
+                      <Link href={`/profile/${b.id}`} className={styles.builderName}>{b.name}</Link>
+                      {b.isAdmin && <span className={styles.adminTag}>Admin</span>}
+                      <span className={styles.handleTag} style={getTagStyle(b.handle)}>{b.handle}</span>
                       <span
                         className={styles.divPill}
                         style={{
@@ -390,17 +420,9 @@ export default function HallOfBuildersPage() {
                       </span>
                     </div>
                     <span className={styles.roleSubtext}>{b.role}</span>
-                  </div>
-
-                  {/* Recent PR / Deliverable Column */}
-                  <div className={styles.prCol}>
-                    <div className={styles.prDescRow}>
-                      <span className={styles.arrowIcon}>↳</span>
-                      <span className={styles.prDescText}>{b.recentPr}</span>
-                    </div>
-                    <div className={styles.repoMeta}>
-                      <span className={styles.repoBadge}>{b.repo}</span>
-                      <span className={styles.langBadge}>{b.lang}</span>
+                    <div className={styles.builderActions}>
+                      <Link href={`/profile/${b.id}`}>View profile</Link>
+                      <Link href={`/messages?with=${b.id}`}>Message</Link>
                     </div>
                   </div>
 
@@ -408,9 +430,19 @@ export default function HallOfBuildersPage() {
                   <div className={styles.metricsCol}>
                     <span className={styles.pointsNumber}>{b.points}</span>
                     <span className={styles.prsNumber}>
-                      {b.prsCount} PRs Merged
+                      {b.projectCount} projects
                     </span>
-                    <span className={styles.builderBadge}>{b.badge}</span>
+                    <span
+                      className={`${styles.builderBadge} ${styles[POINT_TIER_STYLES[b.badgeTier]?.className || "tierStarter"]}`}
+                      aria-label={`${b.badgeTier}: ${b.badge}`}
+                      title={`${b.badgeTier}: ${b.badge}`}
+                    >
+                      <span className={styles.pointsTierIcon} aria-hidden="true">
+                        {POINT_TIER_STYLES[b.badgeTier]?.icon || "○"}
+                      </span>
+                      <span>{b.badge}</span>
+                      <span className={styles.pointsTierLabel}>{b.badgeTier}</span>
+                    </span>
                   </div>
                 </article>
               ))
@@ -422,23 +454,22 @@ export default function HallOfBuildersPage() {
         <section
           className={styles.criteriaSection}
           id="criteria"
-          aria-label="Criteria and Point Distribution"
+          aria-label="How points are earned"
         >
           <div className={styles.criteriaHeaderBlock}>
             <div className={styles.criteriaHeaderTop}>
               <div className={styles.criteriaIndex}>
-                <span>[03]</span>
-                <span>CRITERIA &amp; POINT DISTRIBUTION SPECIFICATION</span>
+                <span>03</span>
+                <span>HOW POINTS ARE EARNED</span>
               </div>
-              <span className={styles.criteriaDocId}>DOC-REF / EVAL-2026-V1</span>
+              <span className={styles.criteriaDocId}>Points guide</span>
             </div>
 
             <div className={styles.criteriaTitleRow}>
-              <h2 className={styles.criteriaTitle}>HOW KARMA IS AWARDED</h2>
+              <h2 className={styles.criteriaTitle}>HOW POINTS ARE AWARDED</h2>
               <p className={styles.criteriaSubtitle}>
-                Contributions are verified through cryptographic GitHub commits, automated AST analysis,
-                and peer reviews. Below is the standardized point distribution table and recognition tier
-                matrix across all divisions.
+                Points recognize helpful work across all teams. The list below explains what kinds of
+                contributions count and how members can earn them.
               </p>
             </div>
 
@@ -496,11 +527,11 @@ export default function HallOfBuildersPage() {
             <table className={styles.criteriaTable}>
               <thead>
                 <tr className={styles.critTheadRow}>
-                  <th className={styles.thCode}>CODE</th>
-                  <th className={styles.thType}>CONTRIBUTION CATEGORY &amp; SCOPE</th>
-                  <th className={styles.thStandard}>VERIFICATION CRITERIA &amp; BENCHMARKS</th>
-                  <th className={styles.thDiv}>DIVISIONS</th>
-                  <th className={styles.thPts}>KARMA WEIGHT</th>
+                  <th className={styles.thCode}>TYPE</th>
+                  <th className={styles.thType}>WHAT COUNTS</th>
+                  <th className={styles.thStandard}>REVIEW CHECK</th>
+                  <th className={styles.thDiv}>TEAM</th>
+                  <th className={styles.thPts}>POINTS</th>
                 </tr>
               </thead>
               <tbody>
@@ -524,7 +555,7 @@ export default function HallOfBuildersPage() {
                     <td className={styles.tdDiv}>
                       <div className={styles.divBadgeList}>
                         {c.divisions.map((d) => (
-                          <span key={d} className={styles.divTag}>
+                          <span key={d} className={styles.divTag} style={getTagStyle(d)}>
                             {d}
                           </span>
                         ))}
@@ -543,10 +574,10 @@ export default function HallOfBuildersPage() {
           <div className={styles.tiersContainer}>
             <div className={styles.tiersHeader}>
               <div className={styles.tiersIndexRow}>
-                <span className={styles.tiersIndex}>[03.1]</span>
-                <span className={styles.tiersIndexLabel}>RANK HIERARCHY MATRIX</span>
+                <span className={styles.tiersIndex}>03.1</span>
+                <span className={styles.tiersIndexLabel}>POINTS LEVELS</span>
               </div>
-              <h3 className={styles.tiersHeading}>RECOGNITION TIERS &amp; BUILDER PRIVILEGES</h3>
+              <h3 className={styles.tiersHeading}>WHAT EACH LEVEL MEANS</h3>
             </div>
             <div className={styles.tiersGrid}>
               {TIER_THRESHOLDS.map((t) => (
@@ -558,7 +589,7 @@ export default function HallOfBuildersPage() {
                   <h4 className={styles.tierTitle}>{t.tier}</h4>
                   <p className={styles.tierPrivileges}>{t.privileges}</p>
                   <div className={styles.tierFooter}>
-                    <span className={styles.tierCountTag}>SCOPE: {t.count}</span>
+                    <span className={styles.tierCountTag}>{t.count}</span>
                   </div>
                 </div>
               ))}
@@ -571,17 +602,15 @@ export default function HallOfBuildersPage() {
           <div className={styles.infoCard}>
             <div className={styles.infoLeft}>
               <div className={styles.infoIndex}>
-                <span>[04]</span>
-                <span>SUBMITTING ARTIFACTS FOR EVALUATION</span>
+                <span>04</span>
+                <span>HOW TO EARN POINTS</span>
               </div>
               <h3 className={styles.infoHeading}>
-                Automated continuous evaluation via CI/CD.
+                Share your work with the team.
               </h3>
               <p className={styles.infoDesc}>
-                Open a PR on any active Advait collective repository. Our automated
-                GitHub Actions bot analyzes AST diffs, test coverage, and benchmark
-                flamegraphs. Once merged by 2 division leads, karma points are immediately
-                credited to your handle in the Hall of Builders.
+                Share a project, research, event, or review with the community. Team leads
+                check contributions before points are added to the leaderboard.
               </p>
             </div>
 
@@ -592,11 +621,11 @@ export default function HallOfBuildersPage() {
                 rel="noreferrer"
                 className={styles.submitPrBtn}
               >
-                <span>Submit PR Dispatch</span>
+                <span>Share your work</span>
                 <span>↗</span>
               </a>
               <Link href="/projects" className={styles.exploreProjectsBtn}>
-                Explore Active Repositories →
+                Explore projects →
               </Link>
             </div>
           </div>

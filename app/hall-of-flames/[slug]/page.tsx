@@ -157,6 +157,16 @@ export default function BlogPostReaderPage({
               <span className={styles.authorName}>{post.authorName || "Advait Technical Contributor"}</span>
               <span className={styles.authorHeadline}>{post.authorHeadline || "Advait Research Cell"}</span>
             </div>
+            {post.authorId && (
+              <div className={styles.authorActions}>
+                <Link href={`/profile/${post.authorId}`} className={styles.authorAction}>
+                  View profile
+                </Link>
+                <Link href={`/messages?with=${post.authorId}`} className={styles.authorAction}>
+                  Message
+                </Link>
+              </div>
+            )}
           </div>
         </header>
 

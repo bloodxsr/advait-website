@@ -755,6 +755,116 @@
   border-radius: 6px;
 }
 
+.tagRequestsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tagRequestsIntro h2 {
+  margin: 0 0 6px;
+  color: #ffffff;
+  font-size: 20px;
+}
+
+.tagRequestsIntro p,
+.tagRequestReviewed {
+  margin: 0;
+  color: #a1a1aa;
+  font-size: 13px;
+}
+
+.tagRequestError {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.08);
+  color: #fca5a5;
+  font-size: 13px;
+}
+
+.tagRequestMember {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tagRequestMember:hover {
+  color: #c4b5fd;
+}
+
+.tagRequestMember span {
+  color: #71717a;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.tagRequestStatus {
+  display: inline-flex;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.tagRequestPending {
+  background: rgba(245, 158, 11, 0.12);
+  color: #fcd34d;
+}
+
+.tagRequestApproved {
+  background: rgba(48, 209, 88, 0.12);
+  color: #86efac;
+}
+
+.tagRequestRejected {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+}
+
+.tagRequestActions {
+  display: flex;
+  gap: 8px;
+}
+
+.tagRequestApprove,
+.tagRequestReject {
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tagRequestApprove {
+  border-color: rgba(48, 209, 88, 0.3);
+  background: rgba(48, 209, 88, 0.1);
+  color: #86efac;
+}
+
+.tagRequestReject {
+  border-color: rgba(239, 68, 68, 0.3);
+  background: rgba(239, 68, 68, 0.08);
+  color: #fca5a5;
+}
+
+.tagRequestApprove:hover:not(:disabled),
+.tagRequestReject:hover:not(:disabled) {
+  filter: brightness(1.2);
+}
+
+.tagRequestApprove:disabled,
+.tagRequestReject:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+
 /* ── 09. Enhanced Division Bar & Global Actions ──────────────────────────── */
 .divisionBanner {
   display: flex;

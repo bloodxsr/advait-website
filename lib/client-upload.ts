@@ -1,6 +1,12 @@
 import { supabaseBrowser } from "@/lib/supabase-browser";
 
-export type SignedUploadKind = "avatar" | "post-cover" | "event" | "photo" | "gallery";
+export type SignedUploadKind =
+  | "avatar"
+  | "profile-cover"
+  | "post-cover"
+  | "event"
+  | "photo"
+  | "gallery";
 
 export async function uploadWithSignedUrl(file: File, kind: SignedUploadKind): Promise<string> {
   const response = await fetch("/api/uploads/sign", {

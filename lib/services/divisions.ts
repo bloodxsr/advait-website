@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { divisions, users } from "@/db/schema";
-import { asc, count, eq } from "drizzle-orm";
+import { asc, count } from "drizzle-orm";
 
 export async function getDivisionsWithCounts() {
   const allDivisions = await db

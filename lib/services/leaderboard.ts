@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
-import { users, pointsEntries, projects, projectMembers, divisions } from "@/db/schema";
+import { users, pointsEntries, projectMembers, divisions } from "@/db/schema";
 import { sql, eq, desc, ilike, and, arrayContains } from "drizzle-orm";
+import { getUserDisplayName } from "@/lib/user-display";
 
 export interface LeaderboardFilter {
   q?: string;
@@ -77,6 +78,7 @@ export async function getLeaderboard(filters: LeaderboardFilter = {}) {
   // Format with ranks
   return membersWithPoints.map((member, index) => ({
     ...member,
+    name: getUserDisplayName(member.name, member.role),
     rank: `#${String(index + 1).padStart(2, "0")}`,
     projectCount: projectCountMap.get(member.id) || 0,
   }));

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
-import { socialPosts, users, divisions } from "@/db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { socialPosts, users, divisions, notifications } from "@/db/schema";
+import { eq, desc, and, ne } from "drizzle-orm";
 
 export interface CreateSocialPostInput {
   title: string;
@@ -47,19 +47,43 @@ export async function getSocialPosts(type?: string, divisionSlug?: string, limit
 }
 
 export async function createSocialPost(authorId: string, input: CreateSocialPostInput) {
-  const [created] = await db
-    .insert(socialPosts)
-    .values({
-      title: input.title,
-      caption: input.caption || null,
-      type: input.type,
-      imageUrls: input.imageUrls,
-      divisionId: input.divisionId || null,
-      authorId,
-    })
-    .returning();
+  return db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(socialPosts)
+      .values({
+        title: input.title,
+        caption: input.caption || null,
+        type: input.type,
+        imageUrls: input.imageUrls,
+        divisionId: input.divisionId || null,
+        authorId,
+      })
+      .returning();
 
-  return created;
+    const recipients = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(ne(users.id, authorId));
+
+    if (recipients.length > 0) {
+      await tx
+        .insert(notifications)
+        .values(
+          recipients.map((recipient) => ({
+            userId: recipient.id,
+            kind: "social",
+            title: "New Social update",
+            body: created.title,
+            href: "/social",
+            sourceType: "social-post",
+            sourceId: created.id,
+          }))
+        )
+        .onConflictDoNothing();
+    }
+
+    return created;
+  });
 }
 
 export async function deleteSocialPost(id: string) {

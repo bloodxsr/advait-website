@@ -1,0 +1,189 @@
+import { db } from "@/lib/db";
+import { memberTagRequests, users, notifications } from "@/db/schema";
+import { getUserDisplayName } from "@/lib/user-display";
+import {
+  addApprovedMemberTag,
+  getMemberTagLabel,
+  isMemberTag,
+  type MemberTag,
+} from "@/lib/member-tags";
+import { and, desc, eq } from "drizzle-orm";
+
+export async function getMemberTagRequests(userId: string) {
+  return db
+    .select({
+      id: memberTagRequests.id,
+      tag: memberTagRequests.tag,
+      status: memberTagRequests.status,
+      createdAt: memberTagRequests.createdAt,
+      reviewedAt: memberTagRequests.reviewedAt,
+    })
+    .from(memberTagRequests)
+    .where(eq(memberTagRequests.userId, userId))
+    .orderBy(desc(memberTagRequests.createdAt));
+}
+
+export async function getAdminMemberTagRequests() {
+  const requests = await db
+    .select({
+      id: memberTagRequests.id,
+      memberId: users.id,
+      memberName: users.name,
+      memberRole: users.role,
+      memberEmail: users.email,
+      tag: memberTagRequests.tag,
+      status: memberTagRequests.status,
+      createdAt: memberTagRequests.createdAt,
+      reviewedAt: memberTagRequests.reviewedAt,
+    })
+    .from(memberTagRequests)
+    .innerJoin(users, eq(memberTagRequests.userId, users.id))
+    .orderBy(desc(memberTagRequests.createdAt))
+    .limit(200);
+
+  return requests.map((request) => ({
+    ...request,
+    memberName: getUserDisplayName(request.memberName, request.memberRole),
+  }));
+}
+
+export async function createMemberTagRequest(userId: string, tag: MemberTag) {
+  return db.transaction(async (tx) => {
+    const [user] = await tx
+      .select({ memberTags: users.memberTags })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update");
+
+    if (!user) {
+      throw new Error("USER_NOT_FOUND");
+    }
+    if (user.memberTags.includes(tag)) {
+      throw new Error("TAG_ALREADY_ASSIGNED");
+    }
+
+    const [pendingRequest] = await tx
+      .select({ id: memberTagRequests.id })
+      .from(memberTagRequests)
+      .where(
+        and(
+          eq(memberTagRequests.userId, userId),
+          eq(memberTagRequests.tag, tag),
+          eq(memberTagRequests.status, "pending")
+        )
+      )
+      .limit(1);
+
+    if (pendingRequest) {
+      throw new Error("TAG_REQUEST_PENDING");
+    }
+
+    const [request] = await tx
+      .insert(memberTagRequests)
+      .values({ userId, tag })
+      .onConflictDoNothing()
+      .returning({
+        id: memberTagRequests.id,
+        tag: memberTagRequests.tag,
+        status: memberTagRequests.status,
+        createdAt: memberTagRequests.createdAt,
+        reviewedAt: memberTagRequests.reviewedAt,
+      });
+
+    if (!request) {
+      throw new Error("TAG_REQUEST_PENDING");
+    }
+
+    return request;
+  });
+}
+
+export async function reviewMemberTagRequest(
+  requestId: string,
+  adminId: string,
+  decision: "approved" | "rejected"
+) {
+  return db.transaction(async (tx) => {
+    const [requestRef] = await tx
+      .select()
+      .from(memberTagRequests)
+      .where(eq(memberTagRequests.id, requestId))
+      .limit(1);
+
+    if (!requestRef) {
+      throw new Error("TAG_REQUEST_NOT_FOUND");
+    }
+
+    const [user] = await tx
+      .select({ memberTags: users.memberTags })
+      .from(users)
+      .where(eq(users.id, requestRef.userId))
+      .for("update");
+
+    if (!user) {
+      throw new Error("TAG_REQUEST_NOT_FOUND");
+    }
+
+    const [request] = await tx
+      .select()
+      .from(memberTagRequests)
+      .where(eq(memberTagRequests.id, requestId))
+      .for("update");
+
+    if (!request) {
+      throw new Error("TAG_REQUEST_NOT_FOUND");
+    }
+    if (!isMemberTag(request.tag)) {
+      throw new Error("INVALID_MEMBER_TAG");
+    }
+    if (request.status !== "pending") {
+      throw new Error("TAG_REQUEST_ALREADY_REVIEWED");
+    }
+    if (
+      decision === "approved" &&
+      (request.tag === "advait-member" || request.tag === "non-advait-member")
+    ) {
+      throw new Error("MEMBERSHIP_TAG_RETIRED");
+    }
+
+    if (decision === "approved") {
+      const memberTags = addApprovedMemberTag(user.memberTags, request.tag);
+
+      await tx
+        .update(users)
+        .set({ memberTags, updatedAt: new Date() })
+        .where(eq(users.id, request.userId));
+    }
+
+    const [reviewedRequest] = await tx
+      .update(memberTagRequests)
+      .set({
+        status: decision,
+        reviewedBy: adminId,
+        reviewedAt: new Date(),
+      })
+      .where(eq(memberTagRequests.id, request.id))
+      .returning({
+        id: memberTagRequests.id,
+        tag: memberTagRequests.tag,
+        status: memberTagRequests.status,
+        createdAt: memberTagRequests.createdAt,
+        reviewedAt: memberTagRequests.reviewedAt,
+      });
+
+    await tx
+      .insert(notifications)
+      .values({
+        userId: request.userId,
+        kind: "member-tag",
+        title: `Tag request ${decision}`,
+        body: `Your request for "${getMemberTagLabel(request.tag)}" was ${decision}.`,
+        href: "/dashboard/edit",
+        sourceType: "member-tag-review",
+        sourceId: request.id,
+      })
+      .onConflictDoNothing();
+
+    return reviewedRequest;
+  });
+}

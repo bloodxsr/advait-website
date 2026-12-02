@@ -9,6 +9,7 @@ export const updateProfileSchema = z.object({
   section: z.string().optional(),
   department: z.string().optional(),
   avatarUrl: httpUrlSchema.optional().or(z.literal("")),
+  coverImageUrl: httpUrlSchema.optional().or(z.literal("")),
   techStack: z.array(z.string()).optional(),
   github: z
     .union([

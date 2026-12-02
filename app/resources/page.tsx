@@ -39,8 +39,6 @@ export default function ResourcesPage() {
   const [resourcesList, setResourcesList] = useState<ResourceItem[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [loading, setLoading] = useState(true);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -79,8 +77,6 @@ export default function ResourcesPage() {
       }
     } catch (err) {
       console.error("Failed to fetch resources:", err);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -116,7 +112,6 @@ export default function ResourcesPage() {
     e.preventDefault();
     if (!newTitle.trim() || !newUrl.trim()) return;
 
-    setSubmitting(true);
     try {
       const res = await fetch("/api/resources", {
         method: "POST",
@@ -167,8 +162,6 @@ export default function ResourcesPage() {
     } catch (err) {
       console.error("Submit error:", err);
       alert("Network error submitting proposal.");
-    } finally {
-      setSubmitting(false);
     }
   };
 

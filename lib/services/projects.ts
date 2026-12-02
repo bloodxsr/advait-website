@@ -1,5 +1,13 @@
 import { db } from "@/lib/db";
-import { projects, projectMembers, users, divisions, subtopics, pointsEntries } from "@/db/schema";
+import {
+  projects,
+  projectMembers,
+  users,
+  divisions,
+  subtopics,
+  pointsEntries,
+  notifications,
+} from "@/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import type { z } from "zod";
 import type { createProjectSchema } from "@/lib/validators/projects";
@@ -129,6 +137,16 @@ export async function createProject(
         sourceType: "project",
         sourceId: project.id,
       });
+    } else {
+      await tx.insert(notifications).values({
+        userId,
+        kind: "submission",
+        title: "Project submitted",
+        body: `Your project submission "${project.name}" is awaiting review.`,
+        href: "/publish",
+        sourceType: "project-submission",
+        sourceId: project.id,
+      }).onConflictDoNothing();
     }
 
     return project;
@@ -167,6 +185,21 @@ export async function reviewProject(
           sourceType: "project",
           sourceId: row.id,
           awardedBy: adminId,
+        })
+        .onConflictDoNothing();
+    }
+
+    if (row.leadId) {
+      await tx
+        .insert(notifications)
+        .values({
+          userId: row.leadId,
+          kind: "submission",
+          title: `Project ${input.decision}`,
+          body: `Your project submission "${row.name}" was ${input.decision}.${input.note ? ` Admin note: ${input.note}` : ""}`,
+          href: "/publish",
+          sourceType: "project-review",
+          sourceId: row.id,
         })
         .onConflictDoNothing();
     }

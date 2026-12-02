@@ -5,12 +5,10 @@ export const registerSchema = z.object({
   email: z.string().email("Invalid email address").toLowerCase(),
   password: z.string().min(6, "Password must be at least 6 characters"),
   github: z.string().trim().max(100).optional(),
-  divisionSlug: z.string().trim().max(50).optional(),
   intentNote: z.string().trim().max(2000).optional(),
   department: z.string().optional(),
   year: z.string().optional(),
   section: z.string().optional(),
-  divisionId: z.string().uuid().optional(),
 });
 
 export const loginSchema = z.object({

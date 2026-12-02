@@ -32,6 +32,8 @@ export interface UserProfile {
   name: string;
   email: string;
   headline: string;
+  avatarUrl: string;
+  coverImageUrl: string;
   year: string;
   section: string;
   department: string;
@@ -53,6 +55,8 @@ export const DEFAULT_PROFILE: UserProfile = {
   name: "Verified Member",
   email: "member@advait.collective",
   headline: "Advait Collective Member",
+  avatarUrl: "",
+  coverImageUrl: "",
   year: "",
   section: "",
   department: "",

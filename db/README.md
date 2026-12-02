@@ -9,9 +9,21 @@ npx drizzle-kit migrate
 
 `0001_backend_security.sql` creates the persistent login rate-limit table and
 enables row-level security on every existing public table while removing direct
-Data API access for `anon` and `authenticated`. The application uses the
-server-side database owner connection, so existing server queries continue to
+Data API access for `anon` and `authenticated`. `0002_member_tag_requests.sql`
+adds curated member tags and the admin-reviewed request queue. The application
+uses the server-side database owner connection, so server queries continue to
 work without exposing tables through Supabase's Data API.
+
+`0003_direct_messages.sql` adds the authenticated in-app message store. Message
+rows are not exposed through the Supabase Data API; the application serves them
+through authenticated, server-side routes.
+
+`0004_member_notifications.sql` adds the per-member notification inbox for
+submission reviews, department-tag reviews, and new Social posts. Notification
+rows are not exposed through the Supabase Data API.
+
+`0005_profile_cover_images.sql` adds a user-owned profile cover image URL. Cover
+images use the same private signed-upload flow as profile avatars.
 
 Review any future public Data API requirement before adding a policy. Do not
 grant broad `anon` or `authenticated` access as a shortcut.

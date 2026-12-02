@@ -5,15 +5,20 @@ import { z } from "zod";
 import crypto from "crypto";
 
 const uploadSignSchema = z.object({
-  kind: z.enum(["avatar", "post-cover", "event", "photo", "gallery"]),
+  kind: z.enum(["avatar", "profile-cover", "post-cover", "event", "photo", "gallery"]),
   contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
-  size: z.number().max(5 * 1024 * 1024, "File size limit is 5 MB"),
+  size: z.number().int().positive().max(5 * 1024 * 1024, "File size limit is 5 MB"),
 });
 
 export async function POST(req: Request) {
   try {
     const session = await requireUser();
-    const body = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
 
     const result = uploadSignSchema.safeParse(body);
     if (!result.success) {
@@ -36,6 +41,8 @@ export async function POST(req: Request) {
     let key: string;
     if (kind === "avatar") {
       key = `avatars/${session.userId}/${fileId}.${ext}`;
+    } else if (kind === "profile-cover") {
+      key = `profile-covers/${session.userId}/${fileId}.${ext}`;
     } else if (kind === "post-cover") {
       key = `posts/${session.userId}/${fileId}.${ext}`;
     } else if (kind === "event") {
@@ -46,11 +53,26 @@ export async function POST(req: Request) {
 
     const signed = await signUpload(key);
     return NextResponse.json(signed);
-  } catch (err: any) {
-    if (err.message === "UNAUTHORIZED") {
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message === "UNAUTHORIZED") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     console.error("Sign upload error:", err);
-    return NextResponse.json({ error: "Failed to create signed upload URL" }, { status: 500 });
+    if (err instanceof Error && err.message === "STORAGE_CONFIG_MISSING") {
+      return NextResponse.json(
+        { error: "Image storage is not configured. Please contact an administrator." },
+        { status: 503 }
+      );
+    }
+    if (err instanceof Error && err.message.startsWith("STORAGE_PROVIDER: ")) {
+      return NextResponse.json(
+        { error: `Storage could not prepare the upload: ${err.message.slice(18)}` },
+        { status: 502 }
+      );
+    }
+    return NextResponse.json(
+      { error: "Failed to create signed upload URL. Check the storage configuration and try again." },
+      { status: 500 }
+    );
   }
 }

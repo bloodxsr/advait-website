@@ -172,6 +172,26 @@
   color: #71717a;
 }
 
+.authorActions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.authorAction {
+  padding: 7px 10px;
+  border: 1px solid #3f3f46;
+  border-radius: 5px;
+  color: #d4d4d8;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.authorAction:hover {
+  border-color: #f472b6;
+  color: #fff;
+}
+
 /* ── 04. Hero Cover Image ────────────────────────────────────────────────── */
 .coverContainer {
   width: 100%;

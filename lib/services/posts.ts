@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { posts, users, subtopics, pointsEntries } from "@/db/schema";
+import { posts, users, subtopics, pointsEntries, notifications } from "@/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import type { z } from "zod";
 import type { createPostSchema } from "@/lib/validators/posts";
@@ -141,6 +141,16 @@ export async function createPost(
         sourceType: "post",
         sourceId: newPost.id,
       });
+    } else {
+      await tx.insert(notifications).values({
+        userId: authorId,
+        kind: "submission",
+        title: "Blog submitted",
+        body: `Your blog submission "${newPost.title}" is awaiting review.`,
+        href: "/publish",
+        sourceType: "post-submission",
+        sourceId: newPost.id,
+      }).onConflictDoNothing();
     }
 
     return newPost;
@@ -182,6 +192,19 @@ export async function reviewPost(
         })
         .onConflictDoNothing();
     }
+
+    await tx
+      .insert(notifications)
+      .values({
+        userId: row.authorId,
+        kind: "submission",
+        title: `Blog ${input.decision}`,
+        body: `Your blog submission "${row.title}" was ${input.decision}.${input.note ? ` Admin note: ${input.note}` : ""}`,
+        href: input.decision === "approved" ? `/hall-of-flames/${row.slug}` : "/publish",
+        sourceType: "post-review",
+        sourceId: row.id,
+      })
+      .onConflictDoNothing();
 
     return row;
   });

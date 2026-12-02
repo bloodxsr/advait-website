@@ -12,13 +12,12 @@ const SECRET_KEY = new TextEncoder().encode(authSecret);
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isDashboard = pathname.startsWith("/dashboard");
   const isAdmin = pathname.startsWith("/admin");
   const token = request.cookies.get("advait_session")?.value;
 
   if (!token) {
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
+    loginUrl.searchParams.set("redirect", `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -37,7 +36,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   } catch {
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
+    loginUrl.searchParams.set("redirect", `${pathname}${request.nextUrl.search}`);
     const response = NextResponse.redirect(loginUrl);
     response.cookies.delete("advait_session");
     response.cookies.delete("advait_session_active");
@@ -48,5 +47,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*"],
+  matcher: ["/dashboard/:path*", "/admin/:path*", "/events/:path*", "/social/:path*", "/messages/:path*"],
 };

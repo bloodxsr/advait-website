@@ -154,6 +154,7 @@
 }
 
 .avatarCircle {
+  position: relative;
   width: 90px;
   height: 90px;
   border-radius: 50%;
@@ -164,6 +165,13 @@
   justify-content: center;
   flex-shrink: 0;
   transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.avatarImage {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
 }
 
 .avatarCircle:hover {

@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { getMemberTagLabel } from "@/lib/member-tags";
 import styles from "./admin.module.css";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -117,20 +118,18 @@ interface MemberRecord {
   totalPoints: number;
 }
 
-interface DivisionRecord {
+interface TagRequestRecord {
   id: string;
-  name: string;
-  slug: string;
-  badge: string;
+  memberId: string;
+  memberName: string;
+  memberEmail: string;
+  tag: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+  reviewedAt: string | null;
 }
 
-interface SubtopicRecord {
-  id: string;
-  name: string;
-  slug: string;
-}
-
-type AdminTab = "queue" | "projects" | "builders" | "social" | "resources" | "members";
+type AdminTab = "queue" | "projects" | "builders" | "social" | "resources" | "members" | "tag-requests";
 type SocialSubTab = "all" | "photo" | "events" | "news" | "gallery";
 
 export default function AdminPage() {
@@ -153,8 +152,8 @@ export default function AdminPage() {
   const [eventsList, setEventsList] = useState<EventRecord[]>([]);
   const [resourcesList, setResourcesList] = useState<ResourceRecord[]>([]);
   const [membersList, setMembersList] = useState<MemberRecord[]>([]);
-  const [divisions, setDivisions] = useState<DivisionRecord[]>([]);
-  const [subtopics, setSubtopics] = useState<SubtopicRecord[]>([]);
+  const [tagRequests, setTagRequests] = useState<TagRequestRecord[]>([]);
+  const [tagRequestError, setTagRequestError] = useState("");
 
   // Loading States
   const [loading, setLoading] = useState(true);
@@ -224,8 +223,7 @@ export default function AdminPage() {
         eventsRes,
         resourcesRes,
         membersRes,
-        divRes,
-        subRes,
+        tagRequestsRes,
       ] = await Promise.all([
         fetch("/api/admin/stats"),
         fetch("/api/admin/approvals"),
@@ -235,8 +233,7 @@ export default function AdminPage() {
         fetch("/api/events"),
         fetch("/api/resources"),
         fetch("/api/members"),
-        fetch("/api/divisions"),
-        fetch("/api/subtopics"),
+        fetch("/api/admin/tag-requests"),
       ]);
 
       if (statsRes.ok) {
@@ -325,17 +322,18 @@ export default function AdminPage() {
         setMembersList(mData.members || []);
       }
 
-      if (divRes.ok) {
-        const dData = await divRes.json();
-        setDivisions(dData.divisions || []);
+      if (tagRequestsRes.ok) {
+        const requestData = await tagRequestsRes.json();
+        setTagRequests(requestData.requests || []);
+        setTagRequestError("");
+      } else {
+        const requestData = await tagRequestsRes.json();
+        setTagRequestError(requestData.error || "Failed to load tag requests.");
       }
 
-      if (subRes.ok) {
-        const subData = await subRes.json();
-        setSubtopics(subData.subtopics || []);
-      }
     } catch (err) {
       console.error("Failed to load admin telemetry:", err);
+      setTagRequestError("Could not load tag requests. Try refreshing the admin page.");
     } finally {
       setLoading(false);
     }
@@ -438,6 +436,41 @@ export default function AdminPage() {
       else alert("Failed to delete resource.");
     } catch {
       alert("Network error deleting resource.");
+    }
+  };
+
+  const handleReviewTagRequest = async (
+    request: TagRequestRecord,
+    decision: "approved" | "rejected"
+  ) => {
+    setActionLoading(`tag-${request.id}`);
+    setTagRequestError("");
+
+    try {
+      const response = await fetch(`/api/admin/tag-requests/${request.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Could not review tag request.");
+      }
+
+      setTagRequests((current) =>
+        current.map((item) =>
+          item.id === request.id
+            ? { ...item, status: data.request.status, reviewedAt: data.request.reviewedAt }
+            : item
+        )
+      );
+    } catch (error) {
+      console.error("Tag request review error:", error);
+      setTagRequestError(
+        error instanceof Error ? error.message : "Could not review tag request."
+      );
+    } finally {
+      setActionLoading(null);
     }
   };
 
@@ -579,7 +612,7 @@ export default function AdminPage() {
       <main className={styles.page}>
         <div className={styles.container}>
           <div className={styles.unauthorizedBox}>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: "14px", color: "#ef4444", fontWeight: 800 }}>[RESTRICTED ACCESS]</span>
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: "14px", color: "#ef4444", fontWeight: 800 }}>RESTRICTED ACCESS</span>
             <h2 className={styles.unauthorizedTitle}>RESTRICTED ACCESS</h2>
             <p style={{ color: "#a1a1aa", fontSize: "14px", lineHeight: 1.6 }}>
               This operations command center is strictly restricted to verified Advait Lead Architects.
@@ -640,7 +673,7 @@ export default function AdminPage() {
                   activeDivision.toLowerCase() === slug.toLowerCase() ? styles.divisionChipActive : ""
                 }`}
               >
-                {slug === "all" ? "[ALL DIVISIONS]" : `[${slug.toUpperCase()}]`}
+                {slug === "all" ? "All divisions" : slug}
               </button>
             ))}
           </div>
@@ -736,6 +769,21 @@ export default function AdminPage() {
 
           <button
             type="button"
+            className={`${styles.tabBtn} ${activeTab === "tag-requests" ? styles.tabActive : ""}`}
+            onClick={() => setActiveTab("tag-requests")}
+          >
+            <span>Tag requests</span>
+            <span className={`${styles.tabPill} ${
+              tagRequests.some((request) => request.status === "pending")
+                ? styles.tabPillAlert
+                : ""
+            }`}>
+              {tagRequests.filter((request) => request.status === "pending").length}
+            </span>
+          </button>
+
+          <button
+            type="button"
             className={`${styles.tabBtn} ${activeTab === "members" ? styles.tabActive : ""}`}
             onClick={() => setActiveTab("members")}
           >
@@ -762,7 +810,7 @@ export default function AdminPage() {
                       queueKindFilter === kind ? styles.subFilterBtnActive : ""
                     }`}
                   >
-                    <span>{`[${kind.toUpperCase()}]`}</span>
+                    <span>{kind}</span>
                     <span className={styles.tabPill}>{count}</span>
                   </button>
                 );
@@ -772,7 +820,7 @@ export default function AdminPage() {
             <div className={styles.queueGrid}>
               {filteredPending.length === 0 ? (
                 <div className={styles.emptyState}>
-                  <span className={styles.emptyIcon}>[ALL CLEAR]</span>
+                  <span className={styles.emptyIcon}>ALL CLEAR</span>
                   <h3 className={styles.emptyTitle}>Central Approval Queue Clean</h3>
                   <p className={styles.emptyText}>
                     All user-submitted projects, Hall of Flames blogs, and educational resources have
@@ -785,7 +833,7 @@ export default function AdminPage() {
                     <div className={styles.queueHeader}>
                       <div className={styles.queueTitleRow}>
                         <span className={styles.queueCategoryTag}>
-                          [{item.kind.toUpperCase()} PROPOSAL] · SUBMITTED FOR APPROVAL
+                          {item.kind} proposal · Submitted for approval
                           {item.divisionSlug && ` · DIVISION: ${item.divisionSlug}`}
                         </span>
                         <h2 className={styles.queueTitle}>
@@ -976,7 +1024,7 @@ export default function AdminPage() {
                             onClick={() => handleDeleteProject(p.id, p.name)}
                             className={styles.deleteBtn}
                           >
-                            [DELETE]
+                            Delete
                           </button>
                         </td>
                       </tr>
@@ -1068,7 +1116,7 @@ export default function AdminPage() {
                             onClick={() => handleDeletePost(b.slug, b.title)}
                             className={styles.deleteBtn}
                           >
-                            [DELETE]
+                            Delete
                           </button>
                         </td>
                       </tr>
@@ -1093,7 +1141,7 @@ export default function AdminPage() {
                     socialSubTab === tab ? styles.subFilterBtnActive : ""
                   }`}
                 >
-                  {tab === "all" ? "[ALL SOCIAL MEDIA]" : `[${tab.toUpperCase()}]`}
+                  {tab === "all" ? "All social posts" : tab}
                 </button>
               ))}
             </div>
@@ -1123,7 +1171,7 @@ export default function AdminPage() {
                           onClick={() => handleDeleteEvent(ev.id, ev.title)}
                           className={styles.deleteBtn}
                         >
-                          [DELETE EVENT]
+                          Delete event
                         </button>
                       </div>
                     </div>
@@ -1166,7 +1214,7 @@ export default function AdminPage() {
                         onClick={() => handleDeleteSocial(item.id, item.title)}
                         className={styles.deleteBtn}
                       >
-                        [DELETE]
+                        Delete
                       </button>
                     </div>
                   </div>
@@ -1175,7 +1223,7 @@ export default function AdminPage() {
 
               {filteredSocial.length === 0 && (socialSubTab !== "events" || eventsList.length === 0) && (
                 <div className={styles.emptyState} style={{ gridColumn: "1 / -1" }}>
-                  <span className={styles.emptyIcon}>[EMPTY]</span>
+                  <span className={styles.emptyIcon}>EMPTY</span>
                   <h3 className={styles.emptyTitle}>No Advait Social Dispatches Found</h3>
                   <p className={styles.emptyText}>
                     Use the action buttons above to upload photos, create galleries, or schedule salons.
@@ -1280,6 +1328,96 @@ export default function AdminPage() {
           </section>
         )}
 
+        {activeTab === "tag-requests" && (
+          <section className={styles.tagRequestsSection}>
+            <div className={styles.tagRequestsIntro}>
+              <h2>Member tag requests</h2>
+              <p>Review requests and approve tags to add them to a member&apos;s profile.</p>
+            </div>
+
+            {tagRequestError && (
+              <p className={styles.tagRequestError} role="alert">{tagRequestError}</p>
+            )}
+
+            {tagRequests.length === 0 ? (
+              <div className={styles.emptyState}>
+                <h3 className={styles.emptyTitle}>No tag requests yet</h3>
+                <p className={styles.emptyText}>Member requests will appear here for review.</p>
+              </div>
+            ) : (
+              <div className={styles.tableContainer}>
+                <table className={styles.membersTable}>
+                  <thead>
+                    <tr>
+                      <th>Member</th>
+                      <th>Requested tag</th>
+                      <th>Submitted</th>
+                      <th>Status</th>
+                      <th>Review</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tagRequests.map((request) => (
+                      <tr key={request.id}>
+                        <td>
+                          <Link
+                            href={`/profile/${request.memberId}`}
+                            className={styles.tagRequestMember}
+                          >
+                            {request.memberName}
+                            <span>{request.memberEmail}</span>
+                          </Link>
+                        </td>
+                        <td>{getMemberTagLabel(request.tag)}</td>
+                        <td>{new Date(request.createdAt).toLocaleDateString()}</td>
+                        <td>
+                          <span className={`${styles.tagRequestStatus} ${
+                            request.status === "pending"
+                              ? styles.tagRequestPending
+                              : request.status === "approved"
+                              ? styles.tagRequestApproved
+                              : styles.tagRequestRejected
+                          }`}>
+                            {request.status}
+                          </span>
+                        </td>
+                        <td>
+                          {request.status === "pending" ? (
+                            <div className={styles.tagRequestActions}>
+                              <button
+                                type="button"
+                                className={styles.tagRequestApprove}
+                                disabled={actionLoading === `tag-${request.id}`}
+                                onClick={() => handleReviewTagRequest(request, "approved")}
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.tagRequestReject}
+                                disabled={actionLoading === `tag-${request.id}`}
+                                onClick={() => handleReviewTagRequest(request, "rejected")}
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          ) : (
+                            <span className={styles.tagRequestReviewed}>
+                              {request.reviewedAt
+                                ? new Date(request.reviewedAt).toLocaleDateString()
+                                : "Reviewed"}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
         {/* ── 10. TAB 6: Member Directory & Karma Records ──────────────────── */}
         {activeTab === "members" && (
           <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -1334,7 +1472,7 @@ export default function AdminPage() {
                               {member.name}
                               {member.isLeader && (
                                 <span title="Core Lead" className={styles.leadStar}>
-                                  [LEAD]
+                                  Lead
                                 </span>
                               )}
                             </span>
@@ -1359,7 +1497,7 @@ export default function AdminPage() {
                             {member.divisionSlug || member.divisionName}
                             {member.isDivisionLead && (
                               <span title="Division Lead" className={styles.leadStar}>
-                                [LEAD]
+                                Lead
                               </span>
                             )}
                           </span>
@@ -1424,7 +1562,7 @@ export default function AdminPage() {
                   onClick={() => setKarmaTarget(null)}
                   className={styles.modalCloseBtn}
                 >
-                  [CLOSE]
+                  Close
                 </button>
               </div>
 

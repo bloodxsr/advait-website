@@ -11,6 +11,8 @@ interface FlameEntry {
   num: string;
   title: string;
   excerpt: string;
+  authorId: string | null;
+  authorAvatar: string | null;
   author: string;
   date: string;
   issue: string;
@@ -91,6 +93,8 @@ export default function HallOfFlames() {
             num: String(idx + 1).padStart(2, "0"),
             title: p.title,
             excerpt: p.excerpt || "Curated essay from Advait technical contributors.",
+            authorId: p.authorId || null,
+            authorAvatar: p.authorAvatar || null,
             author: p.authorName || "Advait Research Cell",
             date: dateStr,
             issue: `ISSUE 0${idx + 1}`,
@@ -355,12 +359,7 @@ export default function HallOfFlames() {
           ) : (
             <div className={styles.entriesGrid}>
               {filteredEntries.map((entry) => (
-                <Link
-                  key={entry.id}
-                  href={`/hall-of-flames/${entry.slug}`}
-                  style={{ textDecoration: "none", color: "inherit", display: "flex" }}
-                >
-                  <article className={styles.entryCard} style={{ width: "100%", cursor: "pointer" }}>
+                  <article key={entry.id} className={styles.entryCard}>
                     {/* Top Meta */}
                     <div className={styles.cardHeader}>
                       <div className={styles.headerBadges}>
@@ -389,7 +388,11 @@ export default function HallOfFlames() {
 
                     {/* Title & Excerpt */}
                     <div className={styles.cardBody}>
-                      <h2 className={styles.entryTitle}>{entry.title}</h2>
+                      <h2 className={styles.entryTitle}>
+                        <Link href={`/hall-of-flames/${entry.slug}`} className={styles.entryTitleLink}>
+                          {entry.title}
+                        </Link>
+                      </h2>
                       <p className={styles.entryExcerpt}>{entry.excerpt}</p>
                     </div>
 
@@ -404,14 +407,32 @@ export default function HallOfFlames() {
 
                     {/* Footer */}
                     <div className={styles.cardFooter}>
-                      <span className={styles.authorName}>By {entry.author}</span>
-                      <span className={styles.readLink}>
-                        <span>Read full essay</span>
-                        <span>→</span>
-                      </span>
+                      <div className={styles.authorGroup}>
+                        {entry.authorAvatar ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img className={styles.authorAvatar} src={entry.authorAvatar} alt="" />
+                        ) : null}
+                        {entry.authorId ? (
+                          <Link href={`/profile/${entry.authorId}`} className={styles.authorName}>
+                            By {entry.author}
+                          </Link>
+                        ) : (
+                          <span className={styles.authorName}>By {entry.author}</span>
+                        )}
+                      </div>
+                      <div className={styles.footerActions}>
+                        {entry.authorId && (
+                          <Link href={`/messages?with=${entry.authorId}`} className={styles.readLink}>
+                            Message
+                          </Link>
+                        )}
+                        <Link href={`/hall-of-flames/${entry.slug}`} className={styles.readLink}>
+                          <span>Read essay</span>
+                          <span>→</span>
+                        </Link>
+                      </div>
                     </div>
                   </article>
-                </Link>
               ))}
             </div>
           )}

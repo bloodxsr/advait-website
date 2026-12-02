@@ -23,32 +23,32 @@ const ALL_CONTENT_TYPES: ContentTypeOption[] = [
     id: "event",
     num: "01",
     tag: "Salon",
-    label: "Event / Salon",
-    desc: "Architecture salons, hackathons & keynotes with interactive live countdown.",
+    label: "Event",
+    desc: "Create a meetup, workshop, or Hacknight.",
     adminOnly: true,
   },
   {
     id: "news",
     num: "02",
     tag: "News",
-    label: "Official News",
-    desc: "Permanent news archive dispatches, protocol updates & announcements.",
+    label: "News",
+    desc: "Share an official club update.",
     adminOnly: true,
   },
   {
     id: "photo",
     num: "03",
     tag: "Photo",
-    label: "Photo Post",
-    desc: "Single high-fidelity visual drop, design essay snapshot, culture highlight.",
+    label: "Photo",
+    desc: "Share one photo with the community.",
     adminOnly: true,
   },
   {
     id: "gallery",
     num: "04",
     tag: "Gallery",
-    label: "Photo Gallery",
-    desc: "Multi-photo curated album with thumbnail grid & division tags.",
+    label: "Photo gallery",
+    desc: "Share a group of photos.",
     adminOnly: true,
   },
   {
@@ -63,22 +63,21 @@ const ALL_CONTENT_TYPES: ContentTypeOption[] = [
     id: "project",
     num: "06",
     tag: "Artifact",
-    label: "Open Artifact",
-    desc: "Repositories, developer tooling, and collective infrastructure.",
+    label: "Project",
+    desc: "Share a project the community can explore.",
     adminOnly: false,
   },
   {
     id: "resource",
     num: "07",
     tag: "Tool",
-    label: "Resource / Tool",
-    desc: "Curate papers, developer libraries, or architecture frameworks.",
+    label: "Resource",
+    desc: "Share a useful guide, website, or tool.",
     adminOnly: false,
   },
 ];
 
 export default function PublishStudioPage() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loadingSession, setLoadingSession] = useState(true);
   const [selectedType, setSelectedType] = useState<ContentType>("blog");
@@ -172,12 +171,10 @@ export default function PublishStudioPage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.user) {
-          setIsLoggedIn(true);
           const adminFlag = data.user.role === "admin";
           setIsAdmin(adminFlag);
           setSelectedType(adminFlag ? "event" : "blog");
         } else {
-          setIsLoggedIn(false);
           // Redirect unauthenticated visitors to login
           window.location.href = "/login?redirect=/publish";
         }
@@ -559,7 +556,7 @@ export default function PublishStudioPage() {
         {/* ── 01. Studio Header ────────────────────────────────────────────── */}
         <header className={styles.headerBlock}>
           <span className={styles.preHeading}>Publishing</span>
-          <h1 className={styles.mainHeading}>ADVAIT CREATOR STUDIO</h1>
+          <h1 className={styles.mainHeading}>PUBLISH</h1>
         </header>
 
         {/* ── 02. Content Type Selector Grid (Role-Filtered) ──────────────── */}

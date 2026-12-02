@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,12 +11,40 @@ import {
   ProjectItem,
   CertificateItem,
 } from "@/lib/profile";
+import {
+  getMemberTagLabel,
+  getDisplayMemberTags,
+  isMemberTag,
+  MEMBER_TAG_OPTIONS,
+  type MemberTag,
+} from "@/lib/member-tags";
+import { uploadWithSignedUrl } from "@/lib/client-upload";
 import styles from "./edit.module.css";
+
+interface MemberTagRequest {
+  id: string;
+  tag: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+  reviewedAt: string | null;
+}
 
 export default function EditProfilePage() {
   const router = useRouter();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
+  const [memberTags, setMemberTags] = useState<string[]>([]);
+  const [tagRequests, setTagRequests] = useState<MemberTagRequest[]>([]);
+  const [selectedMemberTag, setSelectedMemberTag] = useState<MemberTag>(MEMBER_TAG_OPTIONS[0].value);
+  const [tagRequestLoading, setTagRequestLoading] = useState(false);
+  const [tagRequestError, setTagRequestError] = useState("");
+  const [tagRequestMessage, setTagRequestMessage] = useState("");
   const [tagInput, setTagInput] = useState("");
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarError, setAvatarError] = useState("");
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [coverError, setCoverError] = useState("");
   const [saveSuccess, setSaveSuccess] = useState(false);
 
   // New Project Form state
@@ -50,10 +78,13 @@ export default function EditProfilePage() {
           const data = await res.json();
           const p = data.profile;
           if (p && isMounted) {
+            setMemberTags(p.memberTags || []);
             setProfile((prev) => ({
               ...prev,
               name: p.name || prev.name,
               email: p.email || prev.email,
+              avatarUrl: p.avatarUrl || "",
+              coverImageUrl: p.coverImageUrl || "",
               headline: p.headline || prev.headline,
               year: p.year || prev.year,
               section: p.section || prev.section,
@@ -76,6 +107,35 @@ export default function EditProfilePage() {
       }
     }
     fetchMe();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function fetchTagRequests() {
+      try {
+        const response = await fetch("/api/users/me/tag-requests");
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Could not load tag requests");
+        }
+        if (isMounted) {
+          setTagRequests(data.requests || []);
+        }
+      } catch (error) {
+        console.error("Tag requests load error:", error);
+        if (isMounted) {
+          setTagRequestError(
+            error instanceof Error ? error.message : "Could not load tag requests"
+          );
+        }
+      }
+    }
+
+    fetchTagRequests();
     return () => {
       isMounted = false;
     };
@@ -108,6 +168,77 @@ export default function EditProfilePage() {
         ...profile,
         techTags: [...profile.techTags, tag],
       });
+    }
+  };
+
+  const handleTagRequest = async () => {
+    setTagRequestLoading(true);
+    setTagRequestError("");
+    setTagRequestMessage("");
+
+    try {
+      const response = await fetch("/api/users/me/tag-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tag: selectedMemberTag }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Could not submit tag request");
+      }
+
+      setTagRequests((current) => [data.request, ...current]);
+      setTagRequestMessage("Your request has been sent to an admin.");
+    } catch (error) {
+      console.error("Tag request submit error:", error);
+      setTagRequestError(
+        error instanceof Error ? error.message : "Could not submit tag request"
+      );
+    } finally {
+      setTagRequestLoading(false);
+    }
+  };
+
+  const selectedTagAssigned = memberTags.includes(selectedMemberTag);
+  const selectedTagPending = tagRequests.some(
+    (request) => request.tag === selectedMemberTag && request.status === "pending"
+  );
+
+  const handleProfileImageChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+    kind: "avatar" | "profile-cover"
+  ) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const setError = kind === "avatar" ? setAvatarError : setCoverError;
+    const setUploading = kind === "avatar" ? setAvatarUploading : setCoverUploading;
+    setError("");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Choose a JPEG, PNG, or WebP image.");
+      input.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Images must be 5 MB or smaller.");
+      input.value = "";
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const imageUrl = await uploadWithSignedUrl(file, kind);
+      const field = kind === "avatar" ? "avatarUrl" : "coverImageUrl";
+      setProfile((current) => ({ ...current, [field]: imageUrl }));
+    } catch (error) {
+      console.error("Profile image upload error:", error);
+      setError(
+        error instanceof Error ? error.message : "Could not upload profile image."
+      );
+    } finally {
+      setUploading(false);
+      input.value = "";
     }
   };
 
@@ -173,6 +304,8 @@ export default function EditProfilePage() {
           year: profile.year,
           section: profile.section,
           department: profile.department,
+          avatarUrl: profile.avatarUrl || "",
+          coverImageUrl: profile.coverImageUrl || "",
           techStack: profile.techTags,
           github: profile.github,
           linkedin: profile.linkedin,
@@ -194,6 +327,8 @@ export default function EditProfilePage() {
         year: savedProfile?.year || "",
         section: savedProfile?.section || "",
         department: savedProfile?.department || "",
+        avatarUrl: savedProfile?.avatarUrl || "",
+        coverImageUrl: savedProfile?.coverImageUrl || "",
         techTags: savedProfile?.techStack || profile.techTags,
         github: savedProfile?.github || "",
         linkedin: savedProfile?.linkedin || "",
@@ -245,7 +380,11 @@ export default function EditProfilePage() {
             <Link href="/dashboard" className={styles.cancelBtn}>
               Cancel
             </Link>
-            <button onClick={handleSave} className={styles.saveBtn}>
+            <button
+              onClick={handleSave}
+              className={styles.saveBtn}
+              disabled={avatarUploading || coverUploading}
+            >
               {saveSuccess ? "Saved" : "Save Changes"}
             </button>
           </div>
@@ -256,18 +395,88 @@ export default function EditProfilePage() {
           <section className={styles.card}>
             <h2 className={styles.sectionTitle}>Basic Info</h2>
             <p className={styles.sectionDesc}>
-              This will be displayed at the top of your public Advait member profile.
+              Your name appears on your profile and the leaderboard. Admin accounts get an Admin tag automatically.
             </p>
 
             <div className={styles.avatarRow}>
               <div className={styles.avatarPreview}>
-                <span>{getInitials(profile.name || "Member")}</span>
+                {profile.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={profile.avatarUrl} alt={`${profile.name} profile picture`} />
+                ) : (
+                  <span>{getInitials(profile.name || "Member")}</span>
+                )}
               </div>
               <div className={styles.avatarInfo}>
                 <span className={styles.avatarLabel}>Profile Avatar</span>
                 <span className={styles.avatarSub}>
-                  Generated from your full name initials.
+                  Choose a JPEG, PNG, or WebP image up to 5 MB.
                 </span>
+                <input
+                  ref={avatarInputRef}
+                  className={styles.fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => handleProfileImageChange(event, "avatar")}
+                  aria-label="Upload profile picture"
+                />
+                <button
+                  type="button"
+                  className={styles.avatarUploadButton}
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={avatarUploading}
+                >
+                  {avatarUploading ? "Uploading..." : profile.avatarUrl ? "Change picture" : "Upload picture"}
+                </button>
+                {avatarError && (
+                  <span className={styles.avatarError} role="alert">{avatarError}</span>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.coverRow}>
+              <div className={styles.coverPreview}>
+                {profile.coverImageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={profile.coverImageUrl} alt="" />
+                )}
+                <span>PUBLIC PROFILE COVER</span>
+              </div>
+              <div className={styles.avatarInfo}>
+                <span className={styles.avatarLabel}>Profile background</span>
+                <span className={styles.avatarSub}>
+                  Add a wide image behind your profile header. JPEG, PNG, or WebP up to 5 MB.
+                </span>
+                <input
+                  ref={coverInputRef}
+                  className={styles.fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => handleProfileImageChange(event, "profile-cover")}
+                  aria-label="Upload profile background"
+                />
+                <div className={styles.coverActions}>
+                  <button
+                    type="button"
+                    className={styles.avatarUploadButton}
+                    onClick={() => coverInputRef.current?.click()}
+                    disabled={coverUploading}
+                  >
+                    {coverUploading ? "Uploading..." : profile.coverImageUrl ? "Change background" : "Upload background"}
+                  </button>
+                  {profile.coverImageUrl && (
+                    <button
+                      type="button"
+                      className={styles.coverRemoveButton}
+                      onClick={() => setProfile((current) => ({ ...current, coverImageUrl: "" }))}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+                {coverError && (
+                  <span className={styles.avatarError} role="alert">{coverError}</span>
+                )}
               </div>
             </div>
 
@@ -405,7 +614,102 @@ export default function EditProfilePage() {
             </div>
           </section>
 
-          {/* ── SECTION 4: PROJECTS (LinkedIn Featured / Projects) ─────────── */}
+          {/* ── SECTION 4: MEMBER TAG REQUESTS ──────────────────────────── */}
+          <section className={styles.card}>
+            <h2 className={styles.sectionTitle}>Member tags</h2>
+            <p className={styles.sectionDesc}>
+              Request a department tag for admin review. An approved department tag also marks you as an Advait Member.
+            </p>
+
+            {memberTags.length > 0 && (
+              <div className={styles.tagRequestCurrent}>
+                <span className={styles.quickTagsLabel}>Your approved tags</span>
+                <div className={styles.tagsContainer}>
+                  {getDisplayMemberTags(memberTags).map((tag) => (
+                    <span key={tag} className={styles.tagPill}>
+                      {getMemberTagLabel(tag)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className={styles.tagRequestForm}>
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="member-tag-select">
+                  Choose a tag
+                </label>
+                <select
+                  id="member-tag-select"
+                  className={styles.tagRequestSelect}
+                  value={selectedMemberTag}
+                  onChange={(event) => {
+                    if (isMemberTag(event.target.value)) {
+                      setSelectedMemberTag(event.target.value);
+                    }
+                    setTagRequestError("");
+                    setTagRequestMessage("");
+                  }}
+                >
+                  {MEMBER_TAG_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <span className={styles.tagRequestDescription}>
+                  {MEMBER_TAG_OPTIONS.find((option) => option.value === selectedMemberTag)?.description}
+                </span>
+              </div>
+              <button
+                type="button"
+                className={styles.tagRequestButton}
+                onClick={handleTagRequest}
+                disabled={tagRequestLoading || selectedTagAssigned || selectedTagPending}
+              >
+                {tagRequestLoading
+                  ? "Sending..."
+                  : selectedTagAssigned
+                  ? "Already awarded"
+                  : selectedTagPending
+                  ? "Request pending"
+                  : "Request tag"}
+              </button>
+            </div>
+
+            {tagRequestError && (
+              <p className={styles.tagRequestError} role="alert">{tagRequestError}</p>
+            )}
+            {tagRequestMessage && (
+              <p className={styles.tagRequestSuccess} role="status">{tagRequestMessage}</p>
+            )}
+
+            <div className={styles.tagRequestHistory}>
+              <h3 className={styles.inlineFormHeading}>Request history</h3>
+              {tagRequests.length === 0 ? (
+                <p className={styles.tagRequestEmpty}>You have not requested any tags yet.</p>
+              ) : (
+                <ul className={styles.tagRequestList}>
+                  {tagRequests.map((request) => (
+                    <li key={request.id} className={styles.tagRequestItem}>
+                      <span>{getMemberTagLabel(request.tag)}</span>
+                      <span className={`${styles.tagRequestStatus} ${
+                        request.status === "pending"
+                          ? styles.tagRequestPending
+                          : request.status === "approved"
+                          ? styles.tagRequestApproved
+                          : styles.tagRequestRejected
+                      }`}>
+                        {request.status}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          {/* ── SECTION 5: PROJECTS ────────────────────────────────────── */}
           <section className={styles.card}>
             <div className={styles.cardTitleRow}>
               <div>

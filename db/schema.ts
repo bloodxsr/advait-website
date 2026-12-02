@@ -6,10 +6,11 @@ import {
   boolean,
   integer,
   jsonb,
+  check,
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 
 // ── 01. Divisions ──────────────────────────────────────────
 export const divisions = pgTable("divisions", {
@@ -42,7 +43,9 @@ export const users = pgTable(
     department: text("department"), // e.g. "Computer Science & Engineering"
     bio: text("bio"),
     avatarUrl: text("avatar_url"),
+    coverImageUrl: text("cover_image_url"),
     techStack: text("tech_stack").array().notNull().default([]), // text[]
+    memberTags: text("member_tags").array().notNull().default([]),
     github: text("github"),
     linkedin: text("linkedin"),
     portfolio: text("portfolio"),
@@ -58,6 +61,83 @@ export const users = pgTable(
   ]
 );
 
+export const memberTagRequests = pgTable(
+  "member_tag_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    tag: text("tag").notNull(),
+    status: text("status").default("pending").notNull(),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      "member_tag_requests_status_check",
+      sql`${table.status} in ('pending', 'approved', 'rejected')`
+    ),
+    uniqueIndex("member_tag_requests_pending_unique_idx")
+      .on(table.userId, table.tag)
+      .where(sql`status = 'pending'`),
+    index("member_tag_requests_status_created_idx").on(table.status, table.createdAt),
+    index("member_tag_requests_user_idx").on(table.userId),
+  ]
+);
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    senderId: uuid("sender_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    recipientId: uuid("recipient_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (table) => [
+    check("messages_no_self_send_check", sql`${table.senderId} <> ${table.recipientId}`),
+    index("messages_sender_created_idx").on(table.senderId, table.createdAt),
+    index("messages_recipient_created_idx").on(table.recipientId, table.createdAt),
+  ]
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    kind: text("kind").notNull(), // 'submission' | 'social' | 'member-tag'
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    href: text("href").notNull(),
+    sourceType: text("source_type").notNull(),
+    sourceId: uuid("source_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "notifications_kind_check",
+      sql`${table.kind} in ('submission', 'social', 'member-tag')`
+    ),
+    uniqueIndex("notifications_user_source_unique_idx")
+      .on(table.userId, table.sourceType, table.sourceId),
+    index("notifications_user_created_idx").on(table.userId, table.createdAt),
+    index("notifications_user_unread_idx")
+      .on(table.userId, table.createdAt)
+      .where(sql`${table.readAt} is null`),
+  ]
+);
+
 export const usersRelations = relations(users, ({ one, many }) => ({
   division: one(divisions, {
     fields: [users.divisionId],
@@ -68,6 +148,29 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   projectMemberships: many(projectMembers),
   submittedResources: many(resources),
   pointsEntries: many(pointsEntries),
+  sentMessages: many(messages, { relationName: "sentMessages" }),
+  receivedMessages: many(messages, { relationName: "receivedMessages" }),
+  notifications: many(notifications),
+}));
+
+export const messagesRelations = relations(messages, ({ one }) => ({
+  sender: one(users, {
+    fields: [messages.senderId],
+    references: [users.id],
+    relationName: "sentMessages",
+  }),
+  recipient: one(users, {
+    fields: [messages.recipientId],
+    references: [users.id],
+    relationName: "receivedMessages",
+  }),
+}));
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, {
+    fields: [notifications.userId],
+    references: [users.id],
+  }),
 }));
 
 // ── 03. Profile Sections ───────────────────────────────────

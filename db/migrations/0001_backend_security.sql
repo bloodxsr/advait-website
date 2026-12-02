@@ -3,12 +3,15 @@ CREATE TABLE IF NOT EXISTS login_rate_limits (
   attempt_count integer NOT NULL DEFAULT 0,
   reset_at timestamptz NOT NULL
 );
+--> statement-breakpoint
 
 CREATE INDEX IF NOT EXISTS login_rate_limits_reset_idx
   ON login_rate_limits (reset_at);
+--> statement-breakpoint
 
 ALTER TABLE public.events
   ADD COLUMN IF NOT EXISTS registration_url text;
+--> statement-breakpoint
 
 DO $$
 DECLARE
@@ -24,5 +27,6 @@ BEGIN
   END LOOP;
 END
 $$;
+--> statement-breakpoint
 
 REVOKE ALL ON TABLE public.login_rate_limits FROM anon, authenticated;
