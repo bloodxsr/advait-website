@@ -25,7 +25,12 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname.startsWith("/api/") || pathname === "/api") {
     if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
-      if (!isAllowedMutationOrigin(request)) {
+      // This form is reached through a high-entropy, single-use token delivered
+      // to the account email. Some mail clients and browsers omit Origin on the
+      // confirmation form POST, so conventional Origin CSRF checks reject it.
+      const isTokenProtectedEmailConfirmation =
+        pathname === "/api/auth/verify" && request.method === "POST";
+      if (!isTokenProtectedEmailConfirmation && !isAllowedMutationOrigin(request)) {
         return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
       }
 
