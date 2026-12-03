@@ -2,14 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import nodemailer from "nodemailer";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { emailVerificationTokens, oauthAccounts, users } from "@/db/schema";
+import { emailVerificationTokens, users } from "@/db/schema";
 
 const VERIFICATION_TTL_MS = 30 * 60 * 1000;
-
-type VerificationOptions = {
-  provider?: "google" | "github" | "microsoft";
-  providerAccountId?: string;
-};
 
 function getEmailTransport() {
   const host = process.env.SMTP_HOST;
@@ -60,8 +55,7 @@ export function isEmailDeliveryConfigured(): boolean {
 
 export async function sendEmailVerification(
   userId: string,
-  email: string,
-  options: VerificationOptions = {}
+  email: string
 ): Promise<void> {
   const authUrl = process.env.AUTH_URL;
   if (!authUrl) {
@@ -89,8 +83,6 @@ export async function sendEmailVerification(
       userId,
       tokenHash,
       expiresAt: new Date(Date.now() + VERIFICATION_TTL_MS),
-      provider: options.provider ?? null,
-      providerAccountId: options.providerAccountId ?? null,
     });
   });
 
@@ -140,32 +132,6 @@ export async function consumeEmailVerification(rawToken: string): Promise<boolea
       .update(users)
       .set({ emailVerifiedAt: new Date() })
       .where(eq(users.id, token.userId));
-
-    if (token.provider && token.providerAccountId) {
-      await tx
-        .insert(oauthAccounts)
-        .values({
-          userId: token.userId,
-          provider: token.provider,
-          providerAccountId: token.providerAccountId,
-        })
-        .onConflictDoNothing();
-
-      const [account] = await tx
-        .select({ userId: oauthAccounts.userId })
-        .from(oauthAccounts)
-        .where(
-          and(
-            eq(oauthAccounts.provider, token.provider),
-            eq(oauthAccounts.providerAccountId, token.providerAccountId)
-          )
-        )
-        .limit(1);
-
-      if (!account || account.userId !== token.userId) {
-        throw new Error("OAUTH_ACCOUNT_ALREADY_LINKED");
-      }
-    }
 
     return true;
   });

@@ -12,7 +12,7 @@ import {
 import { updateProfileSchema } from "@/lib/validators/users";
 import { getUserDisplayName } from "@/lib/user-display";
 import { getEventDisplayStatus } from "@/lib/event-status";
-import { getVerifiedGitHubEmail } from "@/lib/oauth-auth";
+import { getVerifiedGitHubEmail, isOAuthProvider } from "@/lib/oauth-auth";
 
 describe("backend contracts", () => {
   it("bounds and normalizes pagination inputs", () => {
@@ -68,6 +68,12 @@ describe("backend contracts", () => {
       getVerifiedGitHubEmail([{ email: "unverified@example.com", primary: true, verified: false }])
     ).toBeNull();
     expect(getVerifiedGitHubEmail({ email: "not-an-email", verified: true })).toBeNull();
+  });
+
+  it("allows only Google and GitHub as OAuth providers", () => {
+    expect(isOAuthProvider("google")).toBe(true);
+    expect(isOAuthProvider("github")).toBe(true);
+    expect(isOAuthProvider("microsoft")).toBe(false);
   });
 
   it("accepts only predefined member tag requests", () => {

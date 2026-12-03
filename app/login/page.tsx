@@ -167,12 +167,6 @@ function AuthGateway() {
       >
         Continue with GitHub
       </a>
-      <a
-        className={styles.oauthBtn}
-        href={`/api/auth/microsoft?redirect=${encodeURIComponent(redirectTarget)}`}
-      >
-        Continue with Microsoft
-      </a>
     </div>
   );
 

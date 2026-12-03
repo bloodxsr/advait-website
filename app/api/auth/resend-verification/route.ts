@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { emailVerificationTokens, users } from "@/db/schema";
+import { users } from "@/db/schema";
 import { isEmailDeliveryConfigured, sendEmailVerification } from "@/lib/email-verification";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -48,30 +48,7 @@ export async function POST(request: Request) {
       .limit(1);
 
     if (user && !user.emailVerifiedAt) {
-      const [previousToken] = await db
-        .select({
-          provider: emailVerificationTokens.provider,
-          providerAccountId: emailVerificationTokens.providerAccountId,
-        })
-        .from(emailVerificationTokens)
-        .where(
-          and(
-            eq(emailVerificationTokens.userId, user.id),
-            isNull(emailVerificationTokens.consumedAt)
-          )
-        )
-        .orderBy(desc(emailVerificationTokens.createdAt))
-        .limit(1);
-
-      await sendEmailVerification(user.id, user.email, {
-        provider:
-          previousToken?.provider === "google" ||
-          previousToken?.provider === "github" ||
-          previousToken?.provider === "microsoft"
-            ? previousToken.provider
-            : undefined,
-        providerAccountId: previousToken?.providerAccountId ?? undefined,
-      });
+      await sendEmailVerification(user.id, user.email);
     }
 
     return NextResponse.json({

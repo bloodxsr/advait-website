@@ -3,12 +3,7 @@ import { NextResponse } from "next/server";
 import * as oauth from "oauth4webapi";
 import { setSessionCookies } from "@/lib/auth";
 import {
-  isEmailDeliveryConfigured,
-  sendEmailVerification,
-} from "@/lib/email-verification";
-import {
   discoverGoogleAuthorizationServer,
-  discoverMicrosoftAuthorizationServer,
   findOrCreateOAuthUser,
   getAuthBaseUrl,
   getGitHubAuthorizationServer,
@@ -20,63 +15,28 @@ import {
   type OAuthIdentity,
 } from "@/lib/oauth-auth";
 
-function getMicrosoftTenantId(issuer: string | null): string {
-  if (!issuer) throw new Error("MICROSOFT_ISSUER_MISSING");
-  const match = /^https:\/\/login\.microsoftonline\.com\/([0-9a-f-]{36})\/v2\.0$/i.exec(
-    issuer
-  );
-  if (!match) throw new Error("MICROSOFT_ISSUER_INVALID");
-  return match[1];
-}
-
-function getIdentityFromClaims(
-  provider: "google" | "microsoft",
-  claims: oauth.IDToken
-): OAuthIdentity {
+function getGoogleIdentityFromClaims(claims: oauth.IDToken): OAuthIdentity {
   if (typeof claims.sub !== "string" || !claims.sub) {
     throw new Error("PROVIDER_SUBJECT_MISSING");
   }
 
-  if (provider === "google") {
-    const email = claims.email;
-    if (
-      typeof email !== "string" ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    ) {
-      throw new Error("PROVIDER_EMAIL_MISSING");
-    }
-    if (claims.email_verified !== true) {
-      throw new Error("PROVIDER_EMAIL_UNVERIFIED");
-    }
-
-    return {
-      provider,
-      providerAccountId: claims.sub,
-      email: email.toLowerCase(),
-      emailVerified: true,
-      name: typeof claims.name === "string" ? claims.name : email.split("@")[0],
-    };
-  }
-
-  const email =
-    typeof claims.email === "string"
-      ? claims.email
-      : typeof claims.preferred_username === "string"
-        ? claims.preferred_username
-        : null;
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  const email = claims.email;
+  if (
+    typeof email !== "string" ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ) {
     throw new Error("PROVIDER_EMAIL_MISSING");
+  }
+  if (claims.email_verified !== true) {
+    throw new Error("PROVIDER_EMAIL_UNVERIFIED");
   }
 
   return {
-    provider,
+    provider: "google",
     providerAccountId: claims.sub,
     email: email.toLowerCase(),
-    emailVerified: false,
-    name:
-      typeof claims.name === "string" && claims.name.trim()
-        ? claims.name.trim()
-        : email.split("@")[0],
+    emailVerified: true,
+    name: typeof claims.name === "string" ? claims.name : email.split("@")[0],
   };
 }
 
@@ -121,12 +81,8 @@ export async function GET(
     let authorizationServer: oauth.AuthorizationServer;
     if (provider === "google") {
       authorizationServer = await discoverGoogleAuthorizationServer();
-    } else if (provider === "github") {
-      authorizationServer = getGitHubAuthorizationServer();
     } else {
-      authorizationServer = await discoverMicrosoftAuthorizationServer(
-        getMicrosoftTenantId(callbackUrl.searchParams.get("iss"))
-      );
+      authorizationServer = getGitHubAuthorizationServer();
     }
 
     const client = getOAuthClient(credentials.clientId);
@@ -159,33 +115,10 @@ export async function GET(
     } else {
       const claims = oauth.getValidatedIdTokenClaims(tokens);
       if (!claims) throw new Error("PROVIDER_ID_TOKEN_MISSING");
-      identity = getIdentityFromClaims(provider, claims);
-    }
-
-    if (!identity.emailVerified && !isEmailDeliveryConfigured()) {
-      const response = loginRedirect("verification-unavailable");
-      clearFlowCookies(response, provider);
-      return response;
+      identity = getGoogleIdentityFromClaims(claims);
     }
 
     const result = await findOrCreateOAuthUser(identity);
-    if (result.needsEmailVerification) {
-      try {
-        await sendEmailVerification(result.user.id, result.user.email, {
-          provider,
-          providerAccountId: identity.providerAccountId,
-        });
-      } catch (error) {
-        console.error("OAuth email verification could not be sent:", error);
-        const response = loginRedirect("verification-unavailable");
-        clearFlowCookies(response, provider);
-        return response;
-      }
-      const response = loginRedirect("verification-sent");
-      clearFlowCookies(response, provider);
-      return response;
-    }
-
     const response = NextResponse.redirect(
       new URL(
         redirectPath.startsWith("/") && !redirectPath.startsWith("//") ? redirectPath : "/dashboard",

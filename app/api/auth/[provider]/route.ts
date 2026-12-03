@@ -42,10 +42,8 @@ export async function GET(
     const endpoint = (await discoverGoogleAuthorizationServer()).authorization_endpoint;
     if (!endpoint) throw new Error("GOOGLE_AUTHORIZATION_ENDPOINT_MISSING");
     authorizationEndpoint = endpoint;
-  } else if (provider === "github") {
-    authorizationEndpoint = "https://github.com/login/oauth/authorize";
   } else {
-    authorizationEndpoint = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize";
+    authorizationEndpoint = "https://github.com/login/oauth/authorize";
   }
   const url = new URL(authorizationEndpoint);
 

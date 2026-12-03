@@ -3,13 +3,13 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { oauthAccounts, users } from "@/db/schema";
 
-export type OAuthProvider = "google" | "github" | "microsoft";
+export type OAuthProvider = "google" | "github";
 
 export type OAuthIdentity = {
   provider: OAuthProvider;
   providerAccountId: string;
   email: string;
-  emailVerified: boolean;
+  emailVerified: true;
   name: string;
 };
 
@@ -21,7 +21,7 @@ type ProviderCredentials = {
 const metadataCache = new Map<string, Promise<oauth.AuthorizationServer>>();
 
 export function isOAuthProvider(value: string): value is OAuthProvider {
-  return value === "google" || value === "github" || value === "microsoft";
+  return value === "google" || value === "github";
 }
 
 export function getProviderCredentials(provider: OAuthProvider): ProviderCredentials | null {
@@ -33,10 +33,6 @@ export function getProviderCredentials(provider: OAuthProvider): ProviderCredent
     github: {
       clientId: process.env.GITHUB_CLIENT_ID,
       clientSecret: process.env.GITHUB_CLIENT_SECRET,
-    },
-    microsoft: {
-      clientId: process.env.MICROSOFT_CLIENT_ID,
-      clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
     },
   }[provider];
 
@@ -72,15 +68,6 @@ export function getGitHubAuthorizationServer(): oauth.AuthorizationServer {
 
 export async function discoverGoogleAuthorizationServer(): Promise<oauth.AuthorizationServer> {
   return discoverAuthorizationServer("https://accounts.google.com");
-}
-
-export async function discoverMicrosoftAuthorizationServer(
-  tenantId: string
-): Promise<oauth.AuthorizationServer> {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenantId)) {
-    throw new Error("INVALID_MICROSOFT_TENANT");
-  }
-  return discoverAuthorizationServer(`https://login.microsoftonline.com/${tenantId}/v2.0`);
 }
 
 async function discoverAuthorizationServer(issuerText: string) {
@@ -196,7 +183,7 @@ export async function findOrCreateOAuthUser(identity: OAuthIdentity) {
       )
       .limit(1);
 
-    if (existingAccount) return { user: existingAccount.user, needsEmailVerification: false };
+    if (existingAccount) return { user: existingAccount.user };
 
     const normalizedEmail = identity.email.toLowerCase();
     let [user] = await tx.select().from(users).where(eq(users.email, normalizedEmail)).limit(1);
@@ -208,7 +195,7 @@ export async function findOrCreateOAuthUser(identity: OAuthIdentity) {
           name: identity.name || normalizedEmail.split("@")[0],
           email: normalizedEmail,
           passwordHash: null,
-          emailVerifiedAt: identity.emailVerified ? new Date() : null,
+          emailVerifiedAt: new Date(),
           role: "user",
           memberTags: ["non-advait-member"],
         })
@@ -227,10 +214,6 @@ export async function findOrCreateOAuthUser(identity: OAuthIdentity) {
     }
 
     if (!user) throw new Error("OAUTH_USER_PERSISTENCE_FAILED");
-
-    if (!identity.emailVerified) {
-      return { user, needsEmailVerification: true };
-    }
 
     await tx
       .insert(oauthAccounts)
@@ -256,6 +239,6 @@ export async function findOrCreateOAuthUser(identity: OAuthIdentity) {
       throw new Error("OAUTH_ACCOUNT_ALREADY_LINKED");
     }
 
-    return { user, needsEmailVerification: false };
+    return { user };
   });
 }
