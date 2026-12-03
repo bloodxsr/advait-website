@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
-import { requireRole } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { getPendingProjects } from "@/lib/services/projects";
 import { getPendingPosts } from "@/lib/services/posts";
 import { getPendingResources } from "@/lib/services/resources";
+import { canReviewApproval } from "@/lib/approval-access";
 
 export async function GET() {
   try {
-    await requireRole("admin");
+    const reviewer = await requireUser();
 
     const [projects, posts, resources] = await Promise.all([
       getPendingProjects(),
@@ -14,25 +15,31 @@ export async function GET() {
       getPendingResources(),
     ]);
 
-    const totalPending = projects.length + posts.length + resources.length;
+    const visibleProjects = (await Promise.all(projects.map(async (item) =>
+      (await canReviewApproval(reviewer.userId, "projects", item.id)) ? item : null
+    ))).filter((item): item is (typeof projects)[number] => item !== null);
+    const visiblePosts = (await Promise.all(posts.map(async (item) =>
+      (await canReviewApproval(reviewer.userId, "posts", item.id)) ? item : null
+    ))).filter((item): item is (typeof posts)[number] => item !== null);
+    const visibleResources = (await Promise.all(resources.map(async (item) =>
+      (await canReviewApproval(reviewer.userId, "resources", item.id)) ? item : null
+    ))).filter((item): item is (typeof resources)[number] => item !== null);
+    const totalPending = visibleProjects.length + visiblePosts.length + visibleResources.length;
 
     return NextResponse.json({
       summary: {
         totalPending,
-        pendingProjects: projects.length,
-        pendingPosts: posts.length,
-        pendingResources: resources.length,
+        pendingProjects: visibleProjects.length,
+        pendingPosts: visiblePosts.length,
+        pendingResources: visibleResources.length,
       },
-      projects,
-      posts,
-      resources,
+      projects: visibleProjects,
+      posts: visiblePosts,
+      resources: visibleResources,
     });
   } catch (err: any) {
     if (err.message === "UNAUTHORIZED") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    if (err.message === "FORBIDDEN") {
-      return NextResponse.json({ error: "Admin privileges required" }, { status: 403 });
     }
     console.error("Get pending approvals error:", err);
     return NextResponse.json({ error: "Failed to fetch approvals" }, { status: 500 });

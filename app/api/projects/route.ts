@@ -4,6 +4,7 @@ import { requireRole, requireUser } from "@/lib/auth";
 import { createProjectSchema } from "@/lib/validators/projects";
 import { parseLimit } from "@/lib/query";
 import { contentStatusRequiresAdmin, parseContentStatus } from "@/lib/content-status";
+import { getIndependentPublishingAccess } from "@/lib/approval-access";
 
 export async function GET(req: Request) {
   try {
@@ -53,7 +54,19 @@ export async function POST(req: Request) {
       );
     }
 
-    const project = await createProject(session.userId, result.data, session.role === "admin");
+    const publishingAccess = await getIndependentPublishingAccess(session.userId);
+    if (
+      publishingAccess.divisionId &&
+      result.data.divisionId &&
+      result.data.divisionId !== publishingAccess.divisionId
+    ) {
+      return NextResponse.json({ error: "Division leads can publish only within their own division." }, { status: 403 });
+    }
+    const project = await createProject(
+      session.userId,
+      { ...result.data, divisionId: result.data.divisionId || publishingAccess.divisionId || undefined },
+      publishingAccess.canPublish
+    );
     return NextResponse.json({ project }, { status: 201 });
   } catch (err: any) {
     if (err.message === "UNAUTHORIZED") {

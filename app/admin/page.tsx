@@ -146,6 +146,7 @@ export default function AdminPage() {
   const router = useRouter();
   const [authChecked, setAuthChecked] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [isLeadViewer, setIsLeadViewer] = useState(false);
 
   // Tab & Filter States
   const [activeTab, setActiveTab] = useState<AdminTab>("queue");
@@ -205,14 +206,18 @@ export default function AdminPage() {
         if (data.user && data.user.role === "admin") {
           if (isMounted) {
             setIsAuthorized(true);
+            setIsLeadViewer(false);
             setAuthChecked(true);
           }
         } else {
-          if (isMounted) {
-            setIsAuthorized(false);
-            setAuthChecked(true);
-            window.location.href = "/login?redirect=/admin";
-          }
+          const profileResponse = await fetch("/api/users/me");
+          const profileData = profileResponse.ok ? await profileResponse.json() : null;
+          const isDivisionLead = Boolean(profileData?.profile?.memberTags?.some((tag: string) => tag.startsWith("lead-")));
+          if (!isMounted) return;
+          setIsAuthorized(isDivisionLead);
+          setIsLeadViewer(isDivisionLead);
+          setAuthChecked(true);
+          if (!isDivisionLead) router.push("/dashboard");
         }
       } catch {
         if (isMounted) {
@@ -358,7 +363,7 @@ export default function AdminPage() {
         setAdminOwnerConfigured(Boolean(accessData.ownerConfigured));
         setAdminAccessEvents(accessData.auditEvents || []);
         setAdminAccessError("");
-      } else {
+      } else if (!isLeadViewer) {
         const accessData = await accessRes.json();
         setAdminAccessError(accessData.error || "Could not load admin access controls.");
       }
@@ -468,7 +473,7 @@ export default function AdminPage() {
     if (isAuthorized) {
       loadData();
     }
-  }, [isAuthorized]);
+  }, [isAuthorized, isLeadViewer]);
 
   // 3. Central Approval Actions
   const handleReviewItem = async (
@@ -764,8 +769,9 @@ export default function AdminPage() {
             </div>
             <h1 className={styles.title}>Administration Portal</h1>
             <p className={styles.subtitle}>
-              Full operational control over the central approval queue, active project repositories,
-              Hall of Flames editorial dispatches, Advait Social media, and verified membership records.
+              {isLeadViewer
+                ? "Review submissions and department-tag requests for your own division."
+                : "Full operational control over the central approval queue, active project repositories, Hall of Flames editorial dispatches, Advait Social media, and verified membership records."}
             </p>
           </div>
 
@@ -784,7 +790,7 @@ export default function AdminPage() {
         </section>
 
         {/* ── 02. Division Switcher Bar ───────────────────────────────────── */}
-        <section className={styles.divisionBanner}>
+        {!isLeadViewer && <section className={styles.divisionBanner}>
           <span className={styles.divisionSelectorLabel}>
             <span>Active Division Filter:</span>
           </span>
@@ -802,10 +808,10 @@ export default function AdminPage() {
               </button>
             ))}
           </div>
-        </section>
+        </section>}
 
         {/* ── 03. Stats Telemetry ─────────────────────────────────────────── */}
-        <section className={styles.statsGrid}>
+        {!isLeadViewer && <section className={styles.statsGrid}>
           <div className={`${styles.statCard} ${pendingItems.length > 0 ? styles.statCardAlert : ""}`}>
             <span className={styles.statLabel}>Pending Approvals</span>
             <div className={styles.statValue}>
@@ -841,7 +847,7 @@ export default function AdminPage() {
               <span style={{ fontSize: "14px", color: "#71717a", fontWeight: 500 }}>pts</span>
             </div>
           </div>
-        </section>
+        </section>}
 
         {/* ── 04. Primary Navigation Tabs ─────────────────────────────────── */}
         <nav className={styles.sectionNav} aria-label="Admin sections">
@@ -854,13 +860,13 @@ export default function AdminPage() {
               <span>Tag requests</span><span className={`${styles.tabPill} ${tagRequests.some((request) => request.status === "pending") ? styles.tabPillAlert : ""}`}>{tagRequests.filter((request) => request.status === "pending").length}</span>
             </button>
           </div>
-          <div className={styles.navGroup}>
+          {!isLeadViewer && <div className={styles.navGroup}>
             <span className={styles.navGroupLabel}>Content</span>
             <button type="button" className={`${styles.sectionNavBtn} ${activeTab === "projects" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("projects")}><span>Projects</span><span className={styles.tabPill}>{projectsList.length}</span></button>
             <button type="button" className={`${styles.sectionNavBtn} ${activeTab === "builders" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("builders")}><span>Hall of Flames</span><span className={styles.tabPill}>{postsList.length}</span></button>
             <button type="button" className={`${styles.sectionNavBtn} ${activeTab === "social" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("social")}><span>Social &amp; events</span><span className={styles.tabPill}>{socialPostsList.length + eventsList.length}</span></button>
             <button type="button" className={`${styles.sectionNavBtn} ${activeTab === "resources" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("resources")}><span>Resources</span><span className={styles.tabPill}>{resourcesList.length}</span></button>
-          </div>
+          </div>}
           <div className={`${styles.navGroup} ${styles.peopleNavGroup}`}>
             <span className={styles.navGroupLabel}>People</span>
             <button type="button" className={`${styles.sectionNavBtn} ${styles.membersNavBtn} ${activeTab === "members" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("members")}>
@@ -1096,13 +1102,13 @@ export default function AdminPage() {
                           </span>
                         </td>
                         <td>
-                          <button
+                          {!isLeadViewer && <button
                             type="button"
                             onClick={() => handleDeleteProject(p.id, p.name)}
                             className={styles.deleteBtn}
                           >
                             Delete
-                          </button>
+                          </button>}
                         </td>
                       </tr>
                     ))
@@ -1188,13 +1194,13 @@ export default function AdminPage() {
                           </span>
                         </td>
                         <td>
-                          <button
+                          {!isLeadViewer && <button
                             type="button"
                             onClick={() => handleDeletePost(b.slug, b.title)}
                             className={styles.deleteBtn}
                           >
                             Delete
-                          </button>
+                          </button>}
                         </td>
                       </tr>
                     ))
@@ -1666,7 +1672,7 @@ export default function AdminPage() {
                       {/* Action */}
                       <td>
                         <div className={styles.memberActions}>
-                          <button
+                          {!isLeadViewer && <button
                             type="button"
                             onClick={() => {
                               setKarmaTarget(member);
@@ -1676,7 +1682,7 @@ export default function AdminPage() {
                             className={styles.awardKarmaBtn}
                           >
                             + Award Karma
-                          </button>
+                          </button>}
                           {canManageAdminAccess && member.id !== adminAccessUserId && (
                             <button
                               type="button"

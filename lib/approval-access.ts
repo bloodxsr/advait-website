@@ -5,6 +5,21 @@ import { canManageAdminAccess } from "@/lib/admin-access";
 
 type ApprovalType = "projects" | "posts" | "resources";
 
+export async function getIndependentPublishingAccess(userId: string) {
+  const [user] = await db
+    .select({ role: users.role, memberTags: users.memberTags, divisionId: users.divisionId })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  if (!user) return { canPublish: false, divisionId: null };
+  if (user.role === "admin") return { canPublish: true, divisionId: null };
+  return {
+    canPublish: Boolean(user.divisionId && user.memberTags.some((tag) => tag.startsWith("lead-"))),
+    divisionId: user.divisionId,
+  };
+}
+
 export async function canReviewApproval(userId: string, type: ApprovalType, itemId: string) {
   const [reviewer] = await db
     .select({ email: users.email, role: users.role, emailVerifiedAt: users.emailVerifiedAt, memberTags: users.memberTags })

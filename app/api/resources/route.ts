@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getResources, submitResource } from "@/lib/services/resources";
 import { getSession, requireUser } from "@/lib/auth";
 import { createResourceSchema } from "@/lib/validators/resources";
+import { getIndependentPublishingAccess } from "@/lib/approval-access";
 
 export async function GET() {
   try {
@@ -27,7 +28,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const resource = await submitResource(session.userId, result.data, session.role === "admin");
+    const publishingAccess = await getIndependentPublishingAccess(session.userId);
+    const resource = await submitResource(session.userId, result.data, publishingAccess.canPublish);
     return NextResponse.json({ resource }, { status: 201 });
   } catch (err: any) {
     if (err.message === "UNAUTHORIZED") {

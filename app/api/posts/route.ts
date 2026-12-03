@@ -4,6 +4,7 @@ import { requireRole, requireUser } from "@/lib/auth";
 import { createPostSchema } from "@/lib/validators/posts";
 import { parseLimit } from "@/lib/query";
 import { contentStatusRequiresAdmin, parseContentStatus } from "@/lib/content-status";
+import { getIndependentPublishingAccess } from "@/lib/approval-access";
 
 export async function GET(req: Request) {
   try {
@@ -48,7 +49,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const post = await createPost(session.userId, result.data, session.role === "admin");
+    const publishingAccess = await getIndependentPublishingAccess(session.userId);
+    const post = await createPost(session.userId, result.data, publishingAccess.canPublish);
     return NextResponse.json({ post }, { status: 201 });
   } catch (err: any) {
     if (err.message === "UNAUTHORIZED") {

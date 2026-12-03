@@ -48,10 +48,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const isAdmin = pathname.startsWith("/admin");
   const isProtectedPage =
     pathname.startsWith("/dashboard") ||
-    isAdmin ||
+    pathname.startsWith("/admin") ||
     pathname.startsWith("/events") ||
     pathname.startsWith("/social") ||
     pathname.startsWith("/messages") ||
@@ -78,10 +77,6 @@ export async function proxy(request: NextRequest) {
 
     if (typeof payload.userId !== "string" || (role !== "user" && role !== "admin")) {
       throw new Error("Invalid session claims");
-    }
-
-    if (isAdmin && role !== "admin") {
-      return NextResponse.redirect(new URL("/api/auth/admin-entry", request.url));
     }
 
     return NextResponse.next();

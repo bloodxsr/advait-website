@@ -830,3 +830,32 @@
 @media(max-width:900px){.form{grid-template-columns:1fr}.form>.card,.form>.card:nth-of-type(1){grid-column:1}.header{position:relative;top:auto}}
 .leadReviewList{display:flex;flex-direction:column;gap:9px}.leadReviewItem{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.025)}.leadReviewItem strong,.leadReviewItem span{display:block}.leadReviewItem strong{font-size:13px}.leadReviewItem span{margin-top:3px;color:#a9a5b1;font:500 10px var(--font-mono)}.leadReviewActions{display:flex;gap:7px}.leadReviewActions button{padding:7px 9px;border-radius:6px;font:700 10px var(--font-mono);cursor:pointer}.leadApproveBtn{border:1px solid rgba(48,209,88,.4);background:rgba(48,209,88,.1);color:#86efac}.leadRejectBtn{border:1px solid rgba(248,113,113,.35);background:rgba(248,113,113,.08);color:#fca5a5}.leadReviewActions button:disabled{opacity:.5;cursor:wait}@media(max-width:560px){.leadReviewItem{align-items:flex-start;flex-direction:column}}
 
+/* Keep the editor readable while scrolling: form sections must never sit below
+   floating controls or be forced into a narrow sidebar. */
+.header {
+  position: relative;
+  top: auto;
+  z-index: auto;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.form > .card,
+.form > .card:nth-of-type(1),
+.form > .card:nth-of-type(2),
+.form > .card:nth-of-type(3),
+.form > .stickyBottomBar {
+  grid-column: auto;
+}
+
+.stickyBottomBar {
+  position: static;
+  transform: none;
+  width: 100%;
+  margin-top: 4px;
+}
+
