@@ -52,7 +52,7 @@ export default function Dashboard() {
   const [activeTagFilter, setActiveTagFilter] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [canReviewDivisionWork, setCanReviewDivisionWork] = useState(false);
+  const [isDivisionLead, setIsDivisionLead] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -63,7 +63,8 @@ export default function Dashboard() {
           const data = await res.json();
           const p = data.profile;
           if (p && isMounted) {
-            setCanReviewDivisionWork(Boolean(p.isLeader || p.memberTags?.some((tag: string) => tag.startsWith("lead-"))));
+            const lead = Boolean(p.isLeader || p.memberTags?.some((tag: string) => tag.startsWith("lead-")));
+            setIsDivisionLead(lead);
             setProfile((prev) => ({
               ...prev,
               name: p.name || prev.name,
@@ -80,7 +81,7 @@ export default function Dashboard() {
               portfolio: p.portfolio || prev.portfolio,
               points: p.totalPoints ?? prev.points,
               role: p.role === "admin" ? "admin" : "user",
-              rank: p.role === "admin" ? "Lead Architect" : p.totalPoints > 100 ? "Core Builder" : "Active Contributor",
+              rank: p.role === "admin" ? "Lead Architect" : lead ? "Division Lead" : p.totalPoints > 100 ? "Core Builder" : "Active Contributor",
             }));
           }
         } else {
@@ -230,6 +231,9 @@ export default function Dashboard() {
                 {profile.role === "admin" && (
                   <span className={styles.divisionPill}>Admin</span>
                 )}
+                {isDivisionLead && (
+                  <span className={styles.divisionPill}>Division Lead</span>
+                )}
                 <span className={styles.divisionPill}>
                   Research &amp; Engineering
                 </span>
@@ -297,9 +301,9 @@ export default function Dashboard() {
               <Link href="/hall-of-builders" className={styles.submitDispatchBtn}>
                 Submit PR Dispatch ↗
               </Link>
-              {canReviewDivisionWork && (
-                <Link href="/dashboard/review" className={styles.submitDispatchBtn}>
-                  Review division work →
+              {isDivisionLead && (
+                <Link href="/admin" className={styles.submitDispatchBtn}>
+                  Division Portal →
                 </Link>
               )}
             </div>
@@ -490,7 +494,9 @@ export default function Dashboard() {
                 <div className={styles.bioMetaFooter}>
                   <div className={styles.bioMetaEntry}>
                     <span className={styles.bioMetaLabel}>ROLE:</span>
-                    <span className={styles.bioMetaValue}>{profile.role === "admin" ? "Admin" : "Member"}</span>
+                    <span className={styles.bioMetaValue}>
+                      {profile.role === "admin" ? "Admin" : isDivisionLead ? "Division Lead" : "Member"}
+                    </span>
                   </div>
                   <div className={styles.bioMetaEntry}>
                     <span className={styles.bioMetaLabel}>POINTS BADGE:</span>

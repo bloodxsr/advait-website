@@ -20,8 +20,5 @@ export function getPostLoginRedirect(
   if (role === "admin" && target === "/dashboard") {
     return "/admin";
   }
-  if (role === "user" && target === "/admin") {
-    return "/dashboard";
-  }
   return target;
 }

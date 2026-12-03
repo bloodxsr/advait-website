@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { memberTagRequests, users, divisions, notifications, auditLogs } from "@/db/schema";
+import { memberTagRequests, users, notifications, auditLogs } from "@/db/schema";
 import { getUserDisplayName } from "@/lib/user-display";
 import {
   addApprovedMemberTag,
@@ -49,12 +49,11 @@ export async function getAdminMemberTagRequests() {
 }
 
 export async function getMemberTagRequestsForReviewer(reviewerId: string) {
-  const [reviewer] = await db.select({ role: users.role, isDivisionLead: users.isDivisionLead, divisionId: users.divisionId }).from(users).where(eq(users.id, reviewerId)).limit(1);
+  const [reviewer] = await db.select({ role: users.role, memberTags: users.memberTags }).from(users).where(eq(users.id, reviewerId)).limit(1);
   if (!reviewer) throw new Error("UNAUTHORIZED");
   if (reviewer.role === "admin") return { canReview: true, requests: await getAdminMemberTagRequests() };
-  if (!reviewer.isDivisionLead || !reviewer.divisionId) return { canReview: false, requests: [] };
-  const [division] = await db.select({ slug: divisions.slug }).from(divisions).where(eq(divisions.id, reviewer.divisionId)).limit(1);
-  const departmentTag = division ? `division-${division.slug.toLowerCase()}` : null;
+  const leadTag = reviewer.memberTags.find((tag) => tag.startsWith("lead-"));
+  const departmentTag = leadTag ? `division-${leadTag.slice(5)}` : null;
   if (!departmentTag || !DEPARTMENT_MEMBER_TAGS.includes(departmentTag as (typeof DEPARTMENT_MEMBER_TAGS)[number])) return { canReview: false, requests: [] };
   const requests = await getAdminMemberTagRequests();
   return { canReview: true, requests: requests.filter((request) => request.tag === departmentTag) };
@@ -107,6 +106,31 @@ export async function createMemberTagRequest(userId: string, tag: MemberTag) {
       throw new Error("TAG_REQUEST_PENDING");
     }
 
+    // Department requests belong to the matching department lead. Super-admins
+    // remain a fallback only when no lead is currently assigned.
+    if (DEPARTMENT_MEMBER_TAGS.includes(tag as (typeof DEPARTMENT_MEMBER_TAGS)[number])) {
+      const leadTag = `lead-${tag.slice("division-".length)}`;
+      const potentialLeads = await tx.select({ id: users.id, memberTags: users.memberTags, role: users.role, email: users.email })
+        .from(users);
+      const recipients = potentialLeads.filter((candidate) => candidate.memberTags.includes(leadTag));
+      const fallbackAdmin = recipients.length === 0
+        ? potentialLeads.find((candidate) => candidate.role === "admin" && candidate.email.trim().toLowerCase() === process.env.ADMIN_OWNER_EMAIL?.trim().toLowerCase())
+        : undefined;
+      const reviewerIds = fallbackAdmin ? [fallbackAdmin.id] : recipients.map((candidate) => candidate.id);
+
+      if (reviewerIds.length > 0) {
+        await tx.insert(notifications).values(reviewerIds.map((reviewerId) => ({
+          userId: reviewerId,
+          kind: "member-tag",
+          title: "Department tag request",
+          body: `A member requested the ${getMemberTagLabel(tag)} tag for your review.`,
+          href: "/admin",
+          sourceType: "member-tag-assignment-review",
+          sourceId: request.id,
+        }))).onConflictDoNothing();
+      }
+    }
+
     return request;
   });
 }
@@ -118,7 +142,7 @@ export async function reviewMemberTagRequest(
   requestIp?: string
 ) {
   return db.transaction(async (tx) => {
-    const [reviewer] = await tx.select({ role: users.role, isDivisionLead: users.isDivisionLead, divisionId: users.divisionId }).from(users).where(eq(users.id, adminId)).limit(1);
+    const [reviewer] = await tx.select({ role: users.role, memberTags: users.memberTags }).from(users).where(eq(users.id, adminId)).limit(1);
     if (!reviewer) throw new Error("UNAUTHORIZED");
     const [requestRef] = await tx
       .select()
@@ -153,9 +177,8 @@ export async function reviewMemberTagRequest(
       throw new Error("INVALID_MEMBER_TAG");
     }
     if (reviewer.role !== "admin") {
-      if (!reviewer.isDivisionLead || !reviewer.divisionId) throw new Error("FORBIDDEN");
-      const [division] = await tx.select({ slug: divisions.slug }).from(divisions).where(eq(divisions.id, reviewer.divisionId)).limit(1);
-      if (!division || request.tag !== `division-${division.slug.toLowerCase()}`) throw new Error("FORBIDDEN");
+      const leadTag = reviewer.memberTags.find((tag) => tag.startsWith("lead-"));
+      if (!leadTag || request.tag !== `division-${leadTag.slice(5)}`) throw new Error("FORBIDDEN");
     }
     if (request.status !== "pending") {
       throw new Error("TAG_REQUEST_ALREADY_REVIEWED");

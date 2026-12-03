@@ -42,6 +42,15 @@ const adminLinks = [
   { href: "/admin", label: "Admin Portal", tag: "Admin", num: "09" },
 ];
 
+const leadLinks = [
+  ...publicLinks,
+  socialLink,
+  { href: "/messages", label: "Messages", tag: "Inbox", num: "10" },
+  { href: "/publish", label: "Publish", tag: "Publish", num: "07" },
+  { href: "/dashboard", label: "Dashboard", tag: "Personal", num: "08" },
+  { href: "/admin", label: "Division Portal", tag: "Lead", num: "09" },
+];
+
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -49,6 +58,7 @@ export function Header() {
   const [communityOpen, setCommunityOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isDivisionLead, setIsDivisionLead] = useState(false);
   const [notifications, setNotifications] = useState<HeaderNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -69,22 +79,35 @@ export function Header() {
           if (isMounted) {
             if (data.user) {
               setIsLoggedIn(true);
-              setIsAdmin(data.user.role === "admin");
+              const admin = data.user.role === "admin";
+              setIsAdmin(admin);
+              if (admin) {
+                setIsDivisionLead(false);
+              } else {
+                const profileResponse = await fetch("/api/users/me");
+                const profileData = profileResponse.ok ? await profileResponse.json() : null;
+                if (isMounted) {
+                  setIsDivisionLead(Boolean(profileData?.profile?.memberTags?.some((tag: string) => tag.startsWith("lead-"))));
+                }
+              }
             } else {
               setIsLoggedIn(false);
               setIsAdmin(false);
+              setIsDivisionLead(false);
             }
           }
         } else {
           if (isMounted) {
             setIsLoggedIn(false);
             setIsAdmin(false);
+            setIsDivisionLead(false);
           }
         }
       } catch {
         if (isMounted) {
           setIsLoggedIn(false);
           setIsAdmin(false);
+          setIsDivisionLead(false);
         }
       }
     };
@@ -176,6 +199,7 @@ export function Header() {
     document.cookie = "advait_role=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 UTC";
     setIsLoggedIn(false);
     setIsAdmin(false);
+    setIsDivisionLead(false);
     setNotifications([]);
     setUnreadCount(0);
     setNotificationsOpen(false);
@@ -237,7 +261,7 @@ export function Header() {
     }
   };
 
-  const navLinks = isLoggedIn ? (isAdmin ? adminLinks : memberLinks) : publicLinks;
+  const navLinks = isLoggedIn ? (isAdmin ? adminLinks : isDivisionLead ? leadLinks : memberLinks) : publicLinks;
   const educationalLinks = navLinks.filter(
     (link) => link.href === "/projects" || link.href === "/resources"
   );
