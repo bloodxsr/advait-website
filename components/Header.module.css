@@ -817,6 +817,10 @@
     padding: 0 16px;
   }
 
+  .descriptor {
+    display: none;
+  }
+
   .dropdown {
     right: 12px;
     width: calc(100vw - 24px);
@@ -824,5 +828,31 @@
 
   .notificationPanel {
     right: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .inner {
+    padding: 0 10px;
+  }
+
+  .brandLogoImg {
+    max-width: 86px;
+  }
+
+  .actions {
+    gap: 4px;
+  }
+
+  .menuBtn {
+    gap: 5px;
+    padding: 0 8px;
+  }
+
+  .signInBtn,
+  .joinBtn,
+  .signOutBtn {
+    padding-right: 9px;
+    padding-left: 9px;
   }
 }

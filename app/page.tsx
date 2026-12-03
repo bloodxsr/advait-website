@@ -171,7 +171,10 @@ export default function Home() {
       </section>
 
       {/* ── 03. Section 02: Upcoming Events ─────────────────────────────────── */}
-      <section className={styles.section} aria-label="Events Calendar">
+      <section
+        className={`${styles.section} ${styles.eventsSection}`}
+        aria-label="Events Calendar"
+      >
         <div className={styles.sectionHeader}>
           <div className={styles.sectionIndex}>
             <span>SALONS &amp; CALENDAR / 2026</span>
@@ -181,7 +184,7 @@ export default function Home() {
 
         <div className={styles.eventsList}>
           {events.length === 0 ? (
-            <div style={{ padding: "36px 0", color: "#71717a", fontFamily: "var(--font-mono)", fontSize: "13px" }}>
+            <div className={styles.eventsEmpty}>
               No upcoming events are scheduled. To view member event details,{" "}
               <Link href="/login?redirect=%2Fevents" style={{ color: "#a78bfa" }}>
                 sign in ↗
