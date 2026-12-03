@@ -2759,3 +2759,33 @@
     width: 100%;
   }
 }
+
+.page .socialsSection {
+  position: relative;
+  isolation: isolate;
+  padding-block: 64px;
+}
+
+.page .socialsSection::before {
+  position: absolute;
+  z-index: 0;
+  top: -110px;
+  bottom: -110px;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    to bottom,
+    transparent 0,
+    #fff 110px,
+    #fff calc(100% - 110px),
+    transparent 100%
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.page .socialsSection > * {
+  position: relative;
+  z-index: 1;
+}
