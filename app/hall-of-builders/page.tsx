@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { getDivisionTheme, getPointsBadge } from "@/lib/division-theme";
+import { getDisplayMemberTags, getMemberTagLabel } from "@/lib/member-tags";
 import styles from "./builders.module.css";
 
 interface Builder {
@@ -12,12 +13,29 @@ interface Builder {
   avatarUrl: string | null;
   handle: string;
   role: string;
-  division: string;
+  division: string | null;
+  memberTags: string[];
   points: string;
   projectCount: number;
   badge: string;
   badgeTier: string;
   isAdmin: boolean;
+}
+
+interface LeaderboardEntry {
+  id: string;
+  rank: string;
+  name: string;
+  avatarUrl: string | null;
+  github: string | null;
+  headline: string | null;
+  isLeader: boolean;
+  isDivisionLead: boolean;
+  divisionSlug: string | null;
+  memberTags: string[];
+  totalPoints: number;
+  projectCount: number;
+  role: string;
 }
 
 interface CriteriaRule {
@@ -210,7 +228,7 @@ export default function HallOfBuildersPage() {
         const res = await fetch("/api/leaderboard");
         const data = await res.json();
         if (data.leaderboard && data.leaderboard.length > 0) {
-          const mapped: Builder[] = data.leaderboard.map((item: any) => {
+          const mapped: Builder[] = (data.leaderboard as LeaderboardEntry[]).map((item) => {
             const pointsBadge = getPointsBadge(Number(item.totalPoints || 0));
             return {
               id: item.id,
@@ -219,7 +237,8 @@ export default function HallOfBuildersPage() {
               avatarUrl: item.avatarUrl || null,
               handle: getBuilderHandle(item.github, item.name),
               role: item.headline || (item.isLeader ? "Club leader" : item.isDivisionLead ? "Team lead" : "Member"),
-              division: item.divisionSlug || "RED",
+              division: item.divisionSlug || null,
+              memberTags: getDisplayMemberTags(item.memberTags || []).map(getMemberTagLabel),
               points: `${item.totalPoints.toLocaleString()} pts`,
               projectCount: item.projectCount || 0,
               badge: pointsBadge.label,
@@ -244,7 +263,8 @@ export default function HallOfBuildersPage() {
         b.name.toLowerCase().includes(q) ||
         b.handle.toLowerCase().includes(q) ||
         b.role.toLowerCase().includes(q) ||
-        b.division.toLowerCase().includes(q) ||
+        (b.division?.toLowerCase().includes(q) ?? false) ||
+        b.memberTags.some((tag) => tag.toLowerCase().includes(q)) ||
         (b.isAdmin && "admin".includes(q))
       );
     });
@@ -423,7 +443,7 @@ export default function HallOfBuildersPage() {
                       <Link href={`/profile/${b.id}`} className={styles.builderName}>{b.name}</Link>
                       {b.isAdmin && <span className={styles.adminTag}>Admin</span>}
                       <span className={styles.handleTag} style={getTagStyle(b.handle)}>{b.handle}</span>
-                      <span
+                      {b.division && <span
                         className={styles.divPill}
                         style={{
                           color: getDivisionTheme(b.division).accent,
@@ -432,7 +452,12 @@ export default function HallOfBuildersPage() {
                         }}
                       >
                         {b.division}
-                      </span>
+                      </span>}
+                      {b.memberTags.map((tag) => (
+                        <span key={tag} className={styles.memberTag} style={getTagStyle(tag)}>
+                          {tag}
+                        </span>
+                      ))}
                     </div>
                     <span className={styles.roleSubtext}>{b.role}</span>
                     <div className={styles.builderActions}>

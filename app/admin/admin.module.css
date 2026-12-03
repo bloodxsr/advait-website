@@ -236,6 +236,70 @@
   font-weight: 800;
 }
 
+/* Grouped operations navigation */
+.sectionNav {
+  display: grid;
+  grid-template-columns: minmax(180px, .8fr) minmax(360px, 1.6fr) minmax(250px, 1fr);
+  gap: 14px;
+}
+
+.navGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  background: rgba(18, 18, 20, .68);
+  border: 1px solid #27272a;
+  border-radius: 10px;
+}
+
+.navGroupLabel {
+  padding: 0 6px 5px;
+  color: #71717a;
+  font: 700 10px var(--font-mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.sectionNavBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  color: #a1a1aa;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: 600 12px var(--font-mono, monospace);
+  text-align: left;
+  cursor: pointer;
+  transition: all .18s ease;
+}
+
+.sectionNavBtn:hover { color: #f4f4f5; background: rgba(255, 255, 255, .04); }
+.sectionNavActive { color: #e9ddff; background: rgba(167, 139, 250, .12); border-color: rgba(167, 139, 250, .35); }
+.peopleNavGroup { border-color: rgba(167, 139, 250, .28); background: linear-gradient(135deg, rgba(167, 139, 250, .10), rgba(18, 18, 20, .72)); }
+.membersNavBtn { min-height: 58px; }
+.membersNavBtn strong, .membersNavBtn small { display: block; }
+.membersNavBtn strong { color: inherit; font-size: 13px; }
+.membersNavBtn small { margin-top: 3px; color: #86868f; font: 500 10px var(--font-mono, monospace); }
+
+.memberTags { display: flex; flex-wrap: wrap; gap: 5px; max-width: 220px; }
+.memberTag { display: inline-flex; padding: 3px 6px; border: 1px solid rgba(125, 211, 252, .3); border-radius: 999px; background: rgba(125, 211, 252, .09); color: #bae6fd; font: 700 10px var(--font-mono, monospace); }
+.emptyTags { color: #71717a; font-size: 11px; }
+
+@media (max-width: 980px) {
+  .sectionNav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .peopleNavGroup { grid-column: span 2; }
+}
+
+@media (max-width: 620px) {
+  .sectionNav { grid-template-columns: 1fr; }
+  .peopleNavGroup { grid-column: auto; }
+}
+
 /* ── 04. Filter & Search Controls ────────────────────────────────────────── */
 .controlsBar {
   display: flex;

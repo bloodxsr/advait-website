@@ -21,5 +21,9 @@ export async function uploadWithSignedUrl(file: File, kind: SignedUploadKind): P
     throw new Error(payload.error || "Could not authorize image upload");
   }
 
-  return payload.publicUrl;
+  if (typeof payload.url !== "string" || !payload.url) {
+    throw new Error("Upload completed without a usable image URL");
+  }
+
+  return payload.url;
 }

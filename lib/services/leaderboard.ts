@@ -41,6 +41,7 @@ export async function getLeaderboard(filters: LeaderboardFilter = {}) {
       department: users.department,
       avatarUrl: users.avatarUrl,
       techStack: users.techStack,
+      memberTags: users.memberTags,
       github: users.github,
       linkedin: users.linkedin,
       portfolio: users.portfolio,

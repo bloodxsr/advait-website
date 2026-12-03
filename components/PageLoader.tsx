@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useLayoutEffect, useState, useRef } from "react";
 import { usePathname } from "next/navigation";
 import styles from "./PageLoader.module.css";
 
@@ -74,7 +74,7 @@ export function PageLoader() {
   const isInitialMount = useRef(true);
   const prevPathname = useRef(pathname);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Skip on cold initial page load (landing page uses AdvaitIntro)
     if (isInitialMount.current) {
       isInitialMount.current = false;
@@ -88,7 +88,7 @@ export function PageLoader() {
     }
     prevPathname.current = pathname;
 
-    // Snappy between-pages route transition (390ms total)
+    // Keep the overlay mounted until its CSS exit transition has finished.
     setTargetRoute(pathname);
     setLoading(true);
     setIsExiting(false);
@@ -107,16 +107,19 @@ export function PageLoader() {
     }, 190);
 
     // Smooth exit dissolve
+    const exitDelay = 270;
+    const exitDuration = 350;
+
     const t4 = setTimeout(() => {
       setIsExiting(true);
-    }, 270);
+    }, exitDelay);
 
     // Unmount and cleanly hand off to destination page
     const t5 = setTimeout(() => {
       setLoading(false);
       setIsExiting(false);
       setProgress(0);
-    }, 390);
+    }, exitDelay + exitDuration);
 
     return () => {
       clearTimeout(t1);

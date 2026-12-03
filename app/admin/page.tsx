@@ -111,6 +111,7 @@ interface MemberRecord {
   bio: string | null;
   avatarUrl: string | null;
   techStack: string[];
+  memberTags: string[];
   divisionName: string | null;
   divisionSlug: string | null;
   isDivisionLead: boolean;
@@ -800,77 +801,29 @@ export default function AdminPage() {
         </section>
 
         {/* ── 04. Primary Navigation Tabs ─────────────────────────────────── */}
-        <nav className={styles.tabsBar} aria-label="Admin Navigation Tabs">
-          <button
-            type="button"
-            className={`${styles.tabBtn} ${activeTab === "queue" ? styles.tabActive : ""}`}
-            onClick={() => setActiveTab("queue")}
-          >
-            <span>Central approvals</span>
-            <span className={`${styles.tabPill} ${pendingItems.length > 0 ? styles.tabPillAlert : ""}`}>
-              {pendingItems.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={`${styles.tabBtn} ${activeTab === "projects" ? styles.tabActive : ""}`}
-            onClick={() => setActiveTab("projects")}
-          >
-            <span>Projects</span>
-            <span className={styles.tabPill}>{projectsList.length}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`${styles.tabBtn} ${activeTab === "builders" ? styles.tabActive : ""}`}
-            onClick={() => setActiveTab("builders")}
-          >
-            <span>Hall of Builders</span>
-            <span className={styles.tabPill}>{postsList.length}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`${styles.tabBtn} ${activeTab === "social" ? styles.tabActive : ""}`}
-            onClick={() => setActiveTab("social")}
-          >
-            <span>Advait Social</span>
-            <span className={styles.tabPill}>{socialPostsList.length + eventsList.length}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`${styles.tabBtn} ${activeTab === "resources" ? styles.tabActive : ""}`}
-            onClick={() => setActiveTab("resources")}
-          >
-            <span>Resources</span>
-            <span className={styles.tabPill}>{resourcesList.length}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`${styles.tabBtn} ${activeTab === "tag-requests" ? styles.tabActive : ""}`}
-            onClick={() => setActiveTab("tag-requests")}
-          >
-            <span>Tag requests</span>
-            <span className={`${styles.tabPill} ${
-              tagRequests.some((request) => request.status === "pending")
-                ? styles.tabPillAlert
-                : ""
-            }`}>
-              {tagRequests.filter((request) => request.status === "pending").length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={`${styles.tabBtn} ${activeTab === "members" ? styles.tabActive : ""}`}
-            onClick={() => setActiveTab("members")}
-          >
-            <span>Members &amp; points</span>
-            <span className={styles.tabPill}>{membersList.length}</span>
-          </button>
+        <nav className={styles.sectionNav} aria-label="Admin sections">
+          <div className={styles.navGroup}>
+            <span className={styles.navGroupLabel}>Review</span>
+            <button type="button" className={`${styles.sectionNavBtn} ${activeTab === "queue" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("queue")}>
+              <span>Approvals</span><span className={`${styles.tabPill} ${pendingItems.length > 0 ? styles.tabPillAlert : ""}`}>{pendingItems.length}</span>
+            </button>
+            <button type="button" className={`${styles.sectionNavBtn} ${activeTab === "tag-requests" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("tag-requests")}>
+              <span>Tag requests</span><span className={`${styles.tabPill} ${tagRequests.some((request) => request.status === "pending") ? styles.tabPillAlert : ""}`}>{tagRequests.filter((request) => request.status === "pending").length}</span>
+            </button>
+          </div>
+          <div className={styles.navGroup}>
+            <span className={styles.navGroupLabel}>Content</span>
+            <button type="button" className={`${styles.sectionNavBtn} ${activeTab === "projects" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("projects")}><span>Projects</span><span className={styles.tabPill}>{projectsList.length}</span></button>
+            <button type="button" className={`${styles.sectionNavBtn} ${activeTab === "builders" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("builders")}><span>Hall of Flames</span><span className={styles.tabPill}>{postsList.length}</span></button>
+            <button type="button" className={`${styles.sectionNavBtn} ${activeTab === "social" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("social")}><span>Social &amp; events</span><span className={styles.tabPill}>{socialPostsList.length + eventsList.length}</span></button>
+            <button type="button" className={`${styles.sectionNavBtn} ${activeTab === "resources" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("resources")}><span>Resources</span><span className={styles.tabPill}>{resourcesList.length}</span></button>
+          </div>
+          <div className={`${styles.navGroup} ${styles.peopleNavGroup}`}>
+            <span className={styles.navGroupLabel}>People</span>
+            <button type="button" className={`${styles.sectionNavBtn} ${styles.membersNavBtn} ${activeTab === "members" ? styles.sectionNavActive : ""}`} onClick={() => setActiveTab("members")}>
+              <span><strong>Members</strong><small>Directory, tags, points &amp; access</small></span><span className={styles.tabPill}>{membersList.length}</span>
+            </button>
+          </div>
         </nav>
 
         {/* ── 05. TAB 1: Centralized Approval Queue ───────────────────────── */}
@@ -1568,6 +1521,7 @@ export default function AdminPage() {
                   <tr>
                     <th>Member Details</th>
                     <th>Role</th>
+                    <th>Member tags</th>
                     <th>Division</th>
                     <th>Academic Record</th>
                     <th>Karma (Points)</th>
@@ -1617,6 +1571,14 @@ export default function AdminPage() {
                         ) : (
                           <span className={styles.roleBadgeMember}>MEMBER</span>
                         )}
+                      </td>
+
+                      <td>
+                        <div className={styles.memberTags}>
+                          {member.memberTags?.length ? member.memberTags.map((tag) => (
+                            <span key={tag} className={styles.memberTag}>{getMemberTagLabel(tag)}</span>
+                          )) : <span className={styles.emptyTags}>No tags assigned</span>}
+                        </div>
                       </td>
 
                       {/* Division */}
