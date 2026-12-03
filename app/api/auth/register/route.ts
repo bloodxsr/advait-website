@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { users } from "@/db/schema";
 import { registerSchema } from "@/lib/validators/auth";
-import { createSessionToken, COOKIE_NAME } from "@/lib/auth";
-import { eq } from "drizzle-orm";
+import { isEmailDeliveryConfigured, sendEmailVerification } from "@/lib/email-verification";
 
 export async function POST(req: Request) {
   try {
@@ -18,6 +18,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if (!isEmailDeliveryConfigured()) {
+      return NextResponse.json(
+        { error: "Email verification is not configured. Please try again later." },
+        { status: 503 }
+      );
+    }
+
     const {
       name,
       email,
@@ -28,28 +35,27 @@ export async function POST(req: Request) {
       year,
       section,
     } = result.data;
+    const normalizedEmail = email.toLowerCase();
 
-    // Check existing email
-    const existing = await db
+    const [existing] = await db
       .select({ id: users.id })
       .from(users)
-      .where(eq(users.email, email.toLowerCase()))
+      .where(eq(users.email, normalizedEmail))
       .limit(1);
 
-    if (existing.length > 0) {
+    if (existing) {
       return NextResponse.json(
         { error: "An account with this email already exists" },
         { status: 409 }
       );
     }
 
-    // Hash password & insert user (role is strictly 'user')
     const passwordHash = await bcrypt.hash(password, 10);
     const [newUser] = await db
       .insert(users)
       .values({
         name,
-        email: email.toLowerCase(),
+        email: normalizedEmail,
         passwordHash,
         role: "user",
         memberTags: ["non-advait-member"],
@@ -59,52 +65,38 @@ export async function POST(req: Request) {
         year: year || null,
         section: section || null,
       })
-      .returning({
-        id: users.id,
-        name: users.name,
-        email: users.email,
-        role: users.role,
-      });
+      .onConflictDoNothing()
+      .returning({ id: users.id, email: users.email });
 
-    // Create JWT session
-    const token = await createSessionToken({
-      userId: newUser.id,
-      email: newUser.email,
-      name: newUser.name,
-      role: "user",
-    });
+    if (!newUser) {
+      return NextResponse.json(
+        { error: "An account with this email already exists" },
+        { status: 409 }
+      );
+    }
 
-    const response = NextResponse.json({ user: newUser }, { status: 201 });
+    try {
+      await sendEmailVerification(newUser.id, newUser.email);
+    } catch (error) {
+      console.error("Registration verification email could not be sent:", error);
+      return NextResponse.json(
+        {
+          error:
+            "Your account was created, but the verification email could not be sent. Sign in to request a new link.",
+        },
+        { status: 503 }
+      );
+    }
 
-    // Set HTTP-only session cookie
-    response.cookies.set(COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    });
-
-    // Set UI helper cookies
-    response.cookies.set("advait_name", encodeURIComponent(newUser.name), {
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-      sameSite: "lax",
-    });
-    response.cookies.set("advait_session_active", "true", {
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-      sameSite: "lax",
-    });
-    response.cookies.set("advait_role", "user", {
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-      sameSite: "lax",
-    });
-
-    return response;
-  } catch (err: any) {
-    console.error("Register error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { verificationRequired: true, message: "Check your email for a verification link." },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("Register error:", error);
+    return NextResponse.json(
+      { error: "Account creation could not be completed. Please try again." },
+      { status: 500 }
+    );
   }
 }

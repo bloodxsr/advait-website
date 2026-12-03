@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import styles from "./login.module.css";
@@ -10,7 +10,10 @@ function AuthGateway() {
   const searchParams = useSearchParams();
   const requestedRedirect = searchParams.get("redirect");
   const redirectTarget =
-    requestedRedirect && requestedRedirect.startsWith("/") && !requestedRedirect.startsWith("//")
+    requestedRedirect &&
+    requestedRedirect.startsWith("/") &&
+    !requestedRedirect.startsWith("//") &&
+    !requestedRedirect.includes("\\")
       ? requestedRedirect
       : "/dashboard";
   const isLocked = searchParams.get("locked") === "true";
@@ -19,6 +22,9 @@ function AuthGateway() {
   const [mode, setMode] = useState<"signin" | "join">(initialMode);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [resendNotice, setResendNotice] = useState("");
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
 
   // Sign-in form state
   const [email, setEmail] = useState("");
@@ -32,15 +38,17 @@ function AuthGateway() {
   const [joinPasswordConfirmation, setJoinPasswordConfirmation] = useState("");
   const [intentNote, setIntentNote] = useState("");
 
-  useEffect(() => {
-    if (searchParams.get("mode") === "join") {
-      setMode("join");
-    } else if (searchParams.get("mode") === "signin") {
-      setMode("signin");
-    }
-  }, [searchParams]);
-
   const [errorMsg, setErrorMsg] = useState("");
+  const authMessages: Record<string, string> = {
+    verified: "Email verified. You can now sign in.",
+    "verification-sent": "Check your inbox for a verification link before signing in.",
+    "verification-invalid": "That verification link is invalid, expired, or already used.",
+    "verification-unavailable": "Email verification is unavailable right now. Please try again later.",
+    "provider-failed": "Sign-in could not be completed. Try again or use email and password.",
+    "provider-unavailable": "That sign-in provider is not configured yet.",
+  };
+  const authStatus = searchParams.get("auth");
+  const noticeMsg = resendNotice || (authStatus ? authMessages[authStatus] ?? "" : "");
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +65,7 @@ function AuthGateway() {
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error || "Authentication failed");
+        setNeedsVerification(data.code === "EMAIL_NOT_VERIFIED");
         setLoading(false);
         return;
       }
@@ -72,7 +81,8 @@ function AuthGateway() {
       }
 
       // Full navigation ensures fresh session cookies are sent to server & middleware
-      window.location.href = target;
+      router.replace(target);
+      router.refresh();
     } catch {
       setErrorMsg("Network error. Please try again.");
       setLoading(false);
@@ -111,12 +121,60 @@ function AuthGateway() {
         return;
       }
 
-      router.replace(redirectTarget === "/admin" ? "/dashboard" : redirectTarget);
+      setVerificationSent(true);
+      setErrorMsg("");
+      setLoading(false);
     } catch {
       setLoading(false);
       setErrorMsg("Network error. Please try again.");
     }
   };
+
+  const handleResendVerification = async (targetEmail: string) => {
+    setLoading(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: targetEmail.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "Could not resend verification email.");
+      } else {
+        setResendNotice(data.message || "Check your inbox for a verification link.");
+        setNeedsVerification(false);
+      }
+    } catch {
+      setErrorMsg("Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const oauthButtons = (
+    <div className={styles.oauthStack}>
+      <a
+        className={styles.oauthBtn}
+        href={`/api/auth/google?redirect=${encodeURIComponent(redirectTarget)}`}
+      >
+        Continue with Google
+      </a>
+      <a
+        className={styles.oauthBtn}
+        href={`/api/auth/github?redirect=${encodeURIComponent(redirectTarget)}`}
+      >
+        Continue with GitHub
+      </a>
+      <a
+        className={styles.oauthBtn}
+        href={`/api/auth/microsoft?redirect=${encodeURIComponent(redirectTarget)}`}
+      >
+        Continue with Microsoft
+      </a>
+    </div>
+  );
 
   return (
     <div className={styles.container}>
@@ -160,6 +218,11 @@ function AuthGateway() {
             <span>Please authenticate with your member credentials to access this system.</span>
           </div>
         )}
+        {noticeMsg && (
+          <div role="status" className={styles.statusMessage}>
+            {noticeMsg}
+          </div>
+        )}
 
         {/* ── Mode Toggle Tabs ────────────────────────────────────────── */}
         <div className={styles.tabTrack} role="tablist">
@@ -194,9 +257,22 @@ function AuthGateway() {
           <div className={styles.flowWrap}>
             {/* Error Message */}
             {errorMsg && (
-              <div style={{ color: "#ef4444", fontSize: "12.5px", fontFamily: "var(--font-mono)", textAlign: "center", padding: "8px", background: "rgba(239, 68, 68, 0.1)", borderRadius: "6px", border: "1px solid rgba(239, 68, 68, 0.3)" }}>
+              <div role="alert" className={styles.errorMessage}>
                 Error: {errorMsg}
               </div>
+            )}
+
+            {oauthButtons}
+
+            {needsVerification && (
+              <button
+                type="button"
+                className={styles.resendBtn}
+                onClick={() => handleResendVerification(email)}
+                disabled={loading || !email.trim()}
+              >
+                Resend verification email
+              </button>
             )}
 
             {/* Divider */}
@@ -277,115 +353,142 @@ function AuthGateway() {
               <div className={styles.formHeader}>
                 <h3 className={styles.formTitle}>Create your account</h3>
                 <p className={styles.formDesc}>
-                  Register with your name, email, and a password. The other details are optional.
+                  Continue with a provider or register by email. Email sign-up requires a verification link.
                 </p>
               </div>
 
-              <form className={styles.form} onSubmit={handleJoinSubmit}>
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="join-name">
-                    Full name <span className={styles.reqMarker}>*</span>
-                  </label>
-                  <input
-                    id="join-name"
-                    type="text"
-                    className={styles.input}
-                    placeholder="Your name"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                    autoComplete="name"
-                  />
+              {verificationSent ? (
+                <div className={styles.submittedCard} role="status">
+                  <span className={styles.submittedBadge}>VERIFICATION REQUIRED</span>
+                  <h3 className={styles.submittedTitle}>Check your email</h3>
+                  <p className={styles.submittedDesc}>
+                    We sent a one-time verification link to {joinEmail}. It expires in 30 minutes.
+                  </p>
+                  <button
+                    type="button"
+                    className={styles.resendBtn}
+                    onClick={() => handleResendVerification(joinEmail)}
+                    disabled={loading || !joinEmail.trim()}
+                  >
+                    {loading ? "Sending..." : "Resend verification email"}
+                  </button>
                 </div>
+              ) : (
+                <>
+                  {oauthButtons}
+                  <div className={styles.divider}>
+                    <span className={styles.dividerLine} />
+                    <span className={styles.dividerText}>or sign up with email</span>
+                    <span className={styles.dividerLine} />
+                  </div>
 
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="join-email">
-                    Email address <span className={styles.reqMarker}>*</span>
-                  </label>
-                  <input
-                    id="join-email"
-                    type="email"
-                    className={styles.input}
-                    placeholder="you@example.com"
-                    value={joinEmail}
-                    onChange={(e) => setJoinEmail(e.target.value)}
-                    required
-                    autoComplete="email"
-                  />
-                </div>
+                  <form className={styles.form} onSubmit={handleJoinSubmit}>
+                    <div className={styles.field}>
+                      <label className={styles.label} htmlFor="join-name">
+                        Full name <span className={styles.reqMarker}>*</span>
+                      </label>
+                      <input
+                        id="join-name"
+                        type="text"
+                        className={styles.input}
+                        placeholder="Your name"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        required
+                        autoComplete="name"
+                      />
+                    </div>
 
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="join-password">
-                    Password <span className={styles.reqMarker}>*</span>
-                  </label>
-                  <input
-                    id="join-password"
-                    type="password"
-                    className={styles.input}
-                    placeholder="At least 6 characters"
-                    value={joinPassword}
-                    onChange={(e) => setJoinPassword(e.target.value)}
-                    minLength={6}
-                    required
-                    autoComplete="new-password"
-                  />
-                </div>
+                    <div className={styles.field}>
+                      <label className={styles.label} htmlFor="join-email">
+                        Email address <span className={styles.reqMarker}>*</span>
+                      </label>
+                      <input
+                        id="join-email"
+                        type="email"
+                        className={styles.input}
+                        placeholder="you@example.com"
+                        value={joinEmail}
+                        onChange={(e) => setJoinEmail(e.target.value)}
+                        required
+                        autoComplete="email"
+                      />
+                    </div>
 
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="join-password-confirmation">
-                    Confirm password <span className={styles.reqMarker}>*</span>
-                  </label>
-                  <input
-                    id="join-password-confirmation"
-                    type="password"
-                    className={styles.input}
-                    placeholder="Enter your password again"
-                    value={joinPasswordConfirmation}
-                    onChange={(e) => setJoinPasswordConfirmation(e.target.value)}
-                    minLength={6}
-                    required
-                    autoComplete="new-password"
-                  />
-                </div>
+                    <div className={styles.field}>
+                      <label className={styles.label} htmlFor="join-password">
+                        Password <span className={styles.reqMarker}>*</span>
+                      </label>
+                      <input
+                        id="join-password"
+                        type="password"
+                        className={styles.input}
+                        placeholder="At least 6 characters"
+                        value={joinPassword}
+                        onChange={(e) => setJoinPassword(e.target.value)}
+                        minLength={6}
+                        required
+                        autoComplete="new-password"
+                      />
+                    </div>
 
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="join-github">
-                    GitHub username (optional)
-                  </label>
-                  <input
-                    id="join-github"
-                    type="text"
-                    className={styles.input}
-                    placeholder="@username"
-                    value={githubUser}
-                    onChange={(e) => setGithubUser(e.target.value)}
-                    autoComplete="username"
-                  />
-                </div>
+                    <div className={styles.field}>
+                      <label className={styles.label} htmlFor="join-password-confirmation">
+                        Confirm password <span className={styles.reqMarker}>*</span>
+                      </label>
+                      <input
+                        id="join-password-confirmation"
+                        type="password"
+                        className={styles.input}
+                        placeholder="Enter your password again"
+                        value={joinPasswordConfirmation}
+                        onChange={(e) => setJoinPasswordConfirmation(e.target.value)}
+                        minLength={6}
+                        required
+                        autoComplete="new-password"
+                      />
+                    </div>
 
-                <div className={styles.field}>
-                  <label className={styles.label} htmlFor="join-note">
-                    What are you interested in? (optional)
-                  </label>
-                  <textarea
-                    id="join-note"
-                    rows={3}
-                    className={styles.textarea}
-                    placeholder="A short note about what you would like to work on."
-                    value={intentNote}
-                    onChange={(e) => setIntentNote(e.target.value)}
-                  />
-                </div>
+                    <div className={styles.field}>
+                      <label className={styles.label} htmlFor="join-github">
+                        GitHub username (optional)
+                      </label>
+                      <input
+                        id="join-github"
+                        type="text"
+                        className={styles.input}
+                        placeholder="@username"
+                        value={githubUser}
+                        onChange={(e) => setGithubUser(e.target.value)}
+                        autoComplete="username"
+                      />
+                    </div>
 
-                <button
-                  type="submit"
-                  className={styles.submitBtn}
-                  disabled={loading}
-                >
-                  <span>{loading ? "Creating account..." : "Create account"}</span>
-                  <span className={styles.btnArrow}>→</span>
-                </button>
-              </form>
+                    <div className={styles.field}>
+                      <label className={styles.label} htmlFor="join-note">
+                        What are you interested in? (optional)
+                      </label>
+                      <textarea
+                        id="join-note"
+                        rows={3}
+                        className={styles.textarea}
+                        placeholder="A short note about what you would like to work on."
+                        value={intentNote}
+                        onChange={(e) => setIntentNote(e.target.value)}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className={styles.submitBtn}
+                      disabled={loading}
+                    >
+                      <span>{loading ? "Creating account..." : "Create account"}</span>
+                      <span className={styles.btnArrow}>→</span>
+                    </button>
+                  </form>
+                </>
+              )}
             </div>
           </div>
         )}

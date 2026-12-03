@@ -12,6 +12,7 @@ import {
 import { updateProfileSchema } from "@/lib/validators/users";
 import { getUserDisplayName } from "@/lib/user-display";
 import { getEventDisplayStatus } from "@/lib/event-status";
+import { getVerifiedGitHubEmail } from "@/lib/oauth-auth";
 
 describe("backend contracts", () => {
   it("bounds and normalizes pagination inputs", () => {
@@ -53,8 +54,20 @@ describe("backend contracts", () => {
       email: "builder@example.com",
       password: "secure-password",
     });
-
     expect(result.success).toBe(true);
+  });
+
+  it("uses only a verified GitHub email for social sign-in", () => {
+    expect(
+      getVerifiedGitHubEmail([
+        { email: "private@example.com", primary: true, verified: false },
+        { email: "verified@example.com", primary: false, verified: true },
+      ])
+    ).toBe("verified@example.com");
+    expect(
+      getVerifiedGitHubEmail([{ email: "unverified@example.com", primary: true, verified: false }])
+    ).toBeNull();
+    expect(getVerifiedGitHubEmail({ email: "not-an-email", verified: true })).toBeNull();
   });
 
   it("accepts only predefined member tag requests", () => {

@@ -25,5 +25,10 @@ rows are not exposed through the Supabase Data API.
 `0005_profile_cover_images.sql` adds a user-owned profile cover image URL. Cover
 images use the same private signed-upload flow as profile avatars.
 
+`0006_verified_social_auth.sql` adds email verification and Google, GitHub, and
+Microsoft account links. Existing users are marked verified so the migration
+does not interrupt their access. New email/password registrations must verify
+their email before signing in.
+
 Review any future public Data API requirement before adding a policy. Do not
 grant broad `anon` or `authenticated` access as a shortcut.

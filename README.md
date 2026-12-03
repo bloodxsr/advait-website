@@ -5,7 +5,7 @@ ADVAIT is the Next.js platform for the **Association of Developers and Visionari
 ## Features
 
 - Public project, team, resource, leaderboard, Hall of Flames, and Social pages
-- Custom credentials authentication with HTTP-only session cookies
+- Email/password authentication with email verification, plus Google, GitHub, and Microsoft sign-in
 - Member registration and division selection
 - Member profile and section editing
 - Project, resource, and technical essay submission with admin approval
@@ -23,6 +23,7 @@ ADVAIT is the Next.js platform for the **Association of Developers and Visionari
 - Supabase Storage
 - Custom JWT sessions with `jose`
 - `bcryptjs` password hashing
+- `oauth4webapi` OAuth/OIDC flows and Nodemailer SMTP verification
 - Zod request validation
 - CSS Modules
 - Vitest contract tests
@@ -86,7 +87,8 @@ Install dependencies:
 npm install
 ```
 
-Create a local `.env` file using [`.env.example`](./.env.example).
+Create a local `.env` file containing the required variables listed below. Keep
+it local and do not commit it.
 
 Start development:
 
@@ -106,6 +108,10 @@ The server and browser require:
 | `DIRECT_URL` | Direct/session pooler connection used for migrations |
 | `AUTH_SECRET` | Secret used to sign and verify JWT session cookies |
 | `AUTH_URL` | Application/auth URL |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth web application credentials |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub OAuth App credentials |
+| `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` | Microsoft Entra application credentials |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | SMTP delivery for email verification |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase Storage key |
 | `NEXT_PUBLIC_SUPABASE_URL` | Browser-safe Supabase project URL |
@@ -164,6 +170,16 @@ social/<userId>/<uuid>.<ext>
 
 Authentication uses an HTTP-only `advait_session` cookie containing a signed JWT. Every privileged route rechecks the database role rather than relying only on the token or visible UI controls.
 
+Email/password registrations remain pending until the single-use verification link is confirmed. Google and GitHub sign-in accept only provider-verified email addresses. Microsoft sign-in sends an additional email verification link before the account can be used or linked.
+
+Register these callback URLs in the provider consoles, replacing the origin with the deployed `AUTH_URL`:
+
+- Google: `/api/auth/callback/google`
+- GitHub: `/api/auth/callback/github`
+- Microsoft Entra: `/api/auth/callback/microsoft`
+
+Configure SMTP and all three OAuth client pairs to enable the matching sign-in options. Apply migration `0006_verified_social_auth.sql` before deploying this authentication flow; existing accounts are retained as verified.
+
 | Capability | Public | Member | Admin |
 |---|---:|---:|---:|
 | Browse public pages | Yes | Yes | Yes |
@@ -205,6 +221,9 @@ Authentication routes include:
 
 - `POST /api/auth/register`
 - `POST /api/auth/login`
+- `POST /api/auth/resend-verification`
+- `GET /api/auth/verify`
+- `GET /api/auth/[provider]` and `GET /api/auth/callback/[provider]` for social sign-in
 - `POST /api/auth/logout`
 - `GET /api/auth/session`
 

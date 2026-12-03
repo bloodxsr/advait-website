@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -14,6 +15,7 @@ if (!authSecret) {
 const SECRET_KEY = new TextEncoder().encode(authSecret);
 
 export const COOKIE_NAME = "advait_session";
+const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 
 export interface SessionPayload {
   userId: string;
@@ -38,6 +40,27 @@ export async function createSessionToken(payload: SessionPayload): Promise<strin
     .setIssuedAt()
     .setExpirationTime("7d")
     .sign(SECRET_KEY);
+}
+
+export async function setSessionCookies(
+  response: NextResponse,
+  user: SessionPayload
+): Promise<void> {
+  const token = await createSessionToken(user);
+  const options = {
+    path: "/",
+    maxAge: SESSION_MAX_AGE,
+    sameSite: "lax" as const,
+  };
+
+  response.cookies.set(COOKIE_NAME, token, {
+    ...options,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+  });
+  response.cookies.set("advait_name", encodeURIComponent(user.name), options);
+  response.cookies.set("advait_session_active", "true", options);
+  response.cookies.set("advait_role", user.role, options);
 }
 
 /**

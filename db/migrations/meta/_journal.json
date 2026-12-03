@@ -36,6 +36,13 @@
       "when": 1796169604000,
       "tag": "0005_profile_cover_images",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796169605000,
+      "tag": "0006_verified_social_auth",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { users } from "@/db/schema";
 import { loginSchema } from "@/lib/validators/auth";
-import { createSessionToken, COOKIE_NAME } from "@/lib/auth";
+import { setSessionCookies } from "@/lib/auth";
 import { eq } from "drizzle-orm";
 import { checkRateLimit, clearRateLimit, recordFailedAttempt } from "@/lib/rate-limit";
 
@@ -47,10 +47,24 @@ export async function POST(req: Request) {
     }
 
     // Verify password
+    if (!user.passwordHash) {
+      await recordFailedAttempt(`login:${clientKey}`);
+      return NextResponse.json({ error: invalidCredentialsError }, { status: 401 });
+    }
     const passwordMatch = await bcrypt.compare(password, user.passwordHash);
     if (!passwordMatch) {
       await recordFailedAttempt(`login:${clientKey}`);
       return NextResponse.json({ error: invalidCredentialsError }, { status: 401 });
+    }
+
+    if (!user.emailVerifiedAt) {
+      return NextResponse.json(
+        {
+          error: "Please verify your email before signing in.",
+          code: "EMAIL_NOT_VERIFIED",
+        },
+        { status: 403 }
+      );
     }
 
     // Enforce role requirement when admin login is selected
@@ -65,13 +79,6 @@ export async function POST(req: Request) {
     await clearRateLimit(`login:${clientKey}`);
 
     // Create session token
-    const token = await createSessionToken({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role as "user" | "admin",
-    });
-
     const response = NextResponse.json({
       authenticated: true,
       user: {
@@ -85,35 +92,16 @@ export async function POST(req: Request) {
       },
     });
 
-    // Set secure HTTP-only session cookie
-    response.cookies.set(COOKIE_NAME, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    });
-
-    // Set UI sync cookies (readable by client components)
-    response.cookies.set("advait_session_active", "true", {
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-      sameSite: "lax",
-    });
-    response.cookies.set("advait_name", encodeURIComponent(user.name), {
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-      sameSite: "lax",
-    });
-    response.cookies.set("advait_role", user.role, {
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-      sameSite: "lax",
+    await setSessionCookies(response, {
+      userId: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role as "user" | "admin",
     });
 
     return response;
-  } catch (err: any) {
-    console.error("Login error:", err);
+  } catch (error) {
+    console.error("Login error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
