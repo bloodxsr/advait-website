@@ -9,7 +9,7 @@ ADVAIT is the Next.js platform for the **Association of Developers and Visionari
 - Member registration and division selection
 - Member profile and section editing
 - Project, resource, and technical essay submission with admin approval
-- Signed Supabase Storage uploads
+- Server-validated Supabase Storage uploads
 - Event, news, photo, gallery, and Social link publishing
 - Database-backed points and approval workflows
 - Server-validated user and admin permissions
@@ -65,7 +65,7 @@ lib/
   auth.ts            Session creation and role guards
   db.ts              Database connection
   storage.ts         Server-side Supabase Storage helpers
-  client-upload.ts   Browser signed-upload helper
+  client-upload.ts   Browser upload helper
   services/          Database business logic
   validators/        Zod input schemas
 tests/               Vitest contract tests
@@ -87,8 +87,8 @@ Install dependencies:
 npm install
 ```
 
-Create a local `.env` file containing the required variables listed below. Keep
-it local and do not commit it.
+Copy `.env.example` to `.env.local` and fill in the required values. Keep it
+local and do not commit it.
 
 Start development:
 
@@ -106,17 +106,21 @@ The server and browser require:
 |---|---|
 | `DATABASE_URL` | Supabase transaction pooler connection, port `6543` |
 | `DIRECT_URL` | Direct/session pooler connection used for migrations |
-| `AUTH_SECRET` | Secret used to sign and verify JWT session cookies |
+| `AUTH_SECRET` | At least 32 bytes of random data used to sign JWT session cookies |
 | `AUTH_URL` | Application/auth URL |
+| `ADMIN_OWNER_EMAIL` | Email of the verified admin account that alone can promote or revoke admin access |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth web application credentials |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub OAuth App credentials |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | SMTP delivery for email verification |
 | `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase Storage key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key used for validated media uploads |
 | `NEXT_PUBLIC_SUPABASE_URL` | Browser-safe Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser-safe Supabase Storage key |
 
 Never commit `.env`, service-role keys, database passwords, or other secrets.
+
+Set the Supabase `media` bucket's maximum file size to 5 MB and restrict allowed
+MIME types to JPEG, PNG, and WebP. The server validates file signatures and
+does not issue client-side signed upload URLs.
 
 ## Database setup
 
@@ -178,6 +182,8 @@ Register these callback URLs in the provider consoles, replacing the origin with
 
 Configure SMTP and both OAuth client pairs to enable the matching sign-in options. Apply migration `0006_verified_social_auth.sql` before deploying this authentication flow; existing accounts are retained as verified.
 
+Admin-role management requires migration `0007_admin_role_management.sql` and `ADMIN_OWNER_EMAIL` set to the email of an existing, verified admin account. Only that account can promote verified members or revoke admin access; the owner cannot change their own role. The API records each change in the private `admin_role_audit` table. If the owner account does not exist yet, the seed script uses `ADMIN_OWNER_EMAIL` and requires `INITIAL_ADMIN_PASSWORD` only when creating that first account. Set these values in your deployment/secret manager; do not commit them.
+
 | Capability | Public | Member | Admin |
 |---|---:|---:|---:|
 | Browse public pages | Yes | Yes | Yes |
@@ -220,7 +226,7 @@ Authentication routes include:
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `POST /api/auth/resend-verification`
-- `GET /api/auth/verify`
+- `GET /api/auth/verify` (confirmation form) and `POST /api/auth/verify`
 - `GET /api/auth/[provider]` and `GET /api/auth/callback/[provider]` for social sign-in
 - `POST /api/auth/logout`
 - `GET /api/auth/session`

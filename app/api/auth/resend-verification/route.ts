@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { users } from "@/db/schema";
 import { isEmailDeliveryConfigured, sendEmailVerification } from "@/lib/email-verification";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import { getClientIpRateLimitKey, hashRateLimitIdentifier } from "@/lib/client-ip";
 
 export async function POST(request: Request) {
   try {
@@ -27,11 +27,10 @@ export async function POST(request: Request) {
     }
 
     const email = body.email.toLowerCase();
-    const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const emailKey = createHash("sha256").update(email).digest("hex");
+    const emailKey = hashRateLimitIdentifier(email);
     const limits = await Promise.all([
-      checkRateLimit(`resend-verification:ip:${clientIp}`),
-      checkRateLimit(`resend-verification:email:${emailKey}`),
+      consumeRateLimit(`resend-verification:${getClientIpRateLimitKey(request)}`, 10),
+      consumeRateLimit(`resend-verification:email:${emailKey}`, 3),
     ]);
     const exceeded = limits.find((limit) => !limit.allowed);
     if (exceeded) {

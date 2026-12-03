@@ -3,11 +3,19 @@
 ## Security
 - [ ] [supabase-extras.sql](supabase-extras.sql) applied; the anon key cannot read or write any table.
 - [ ] Service role key is only in server environment variables.
-- [ ] Admin signup does not exist; only the seeded admin can promote others.
-- [ ] Passwords hashed; login is rate-limited.
+- [ ] `ADMIN_OWNER_EMAIL` identifies the verified admin allowed to promote/revoke roles.
+- [ ] Only verified member accounts can be promoted to admin.
+- [ ] Migration `0007_admin_role_management.sql` is applied and admin role changes are audited.
+- [ ] Migration `0008_session_audit_and_message_blocks.sql` is applied.
+- [ ] Passwords use at least 12 characters; login, registration, verification email, uploads, and messages are rate-limited.
 - [ ] Every Route Handler checks role and ownership.
+- [ ] Public project/post APIs return approved content only, with no member email fields.
+- [ ] Mutating API requests enforce same-origin checks; security headers are verified.
+- [ ] Admin approvals, points, tag reviews, role changes, and publishing changes are logged.
 - [ ] Rendered markdown is sanitized.
-- [ ] Image URLs saved by users must start with your bucket URL.
+- [ ] Image URLs use the project's media bucket; bucket MIME and size restrictions are set.
+- [ ] `AUTH_SECRET` is at least 32 random bytes; database connections require TLS.
+- [ ] `npm audit --omit=dev` is clean and dependencies are pinned.
 
 ## Functionality (test each as visitor, user and admin)
 - [ ] Join, log in (user and admin), log out.

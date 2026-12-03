@@ -63,6 +63,7 @@ export default function MessagesClient({
   const [loadingInbox, setLoadingInbox] = useState(true);
   const [loadingThread, setLoadingThread] = useState(false);
   const [sending, setSending] = useState(false);
+  const [blocking, setBlocking] = useState(false);
   const [error, setError] = useState("");
   const [mobileInboxOpen, setMobileInboxOpen] = useState(!initialRecipientId);
   const endOfThreadRef = useRef<HTMLDivElement>(null);
@@ -182,6 +183,36 @@ export default function MessagesClient({
       setError(sendError instanceof Error ? sendError.message : "Could not send message.");
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleBlock = async () => {
+    if (!activeThread || blocking || !window.confirm(`Block ${activeThread.member.name}?`)) {
+      return;
+    }
+
+    setBlocking(true);
+    setError("");
+    try {
+      const response = await fetch("/api/messages/blocks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ memberId: activeThread.member.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Could not block this member.");
+      }
+
+      setThread(null);
+      setSelectedId("");
+      setMobileInboxOpen(true);
+      router.replace("/messages", { scroll: false });
+      await loadInbox();
+    } catch (blockError) {
+      setError(blockError instanceof Error ? blockError.message : "Could not block this member.");
+    } finally {
+      setBlocking(false);
     }
   };
 
@@ -326,6 +357,14 @@ export default function MessagesClient({
                   <Link href={`/profile/${activeThread.member.id}`} className={styles.profileLink}>
                     View profile <span>↗</span>
                   </Link>
+                  <button
+                    className={styles.blockButton}
+                    type="button"
+                    onClick={handleBlock}
+                    disabled={blocking}
+                  >
+                    {blocking ? "Blocking…" : "Block"}
+                  </button>
                 </header>
                 <div className={styles.conversationNotice}>
                   <span className={styles.lockMark}>⌑</span>

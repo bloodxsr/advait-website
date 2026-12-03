@@ -9,7 +9,10 @@ export async function GET() {
   try {
     const session = await getSession();
     if (!session) {
-      return NextResponse.json({ authenticated: false, user: null });
+      return NextResponse.json(
+        { authenticated: false, user: null },
+        { headers: { "Cache-Control": "private, no-store" } }
+      );
     }
 
     const [user] = await db
@@ -22,20 +25,33 @@ export async function GET() {
         avatarUrl: users.avatarUrl,
         year: users.year,
         department: users.department,
+        tokenVersion: users.tokenVersion,
       })
       .from(users)
       .where(eq(users.id, session.userId))
       .limit(1);
 
     if (!user) {
-      return NextResponse.json({ authenticated: false, user: null });
+      return NextResponse.json(
+        { authenticated: false, user: null },
+        { headers: { "Cache-Control": "private, no-store" } }
+      );
+    }
+
+    if (user.tokenVersion !== session.tokenVersion) {
+      const response = NextResponse.json(
+        { authenticated: false, user: null },
+        { headers: { "Cache-Control": "private, no-store" } }
+      );
+      response.cookies.delete(COOKIE_NAME);
+      return response;
     }
 
     const displayName = getUserDisplayName(user.name, user.role);
     const response = NextResponse.json({
       authenticated: true,
       user: { ...user, name: displayName },
-    });
+    }, { headers: { "Cache-Control": "private, no-store" } });
 
     if (
       session.name !== displayName ||
@@ -47,6 +63,7 @@ export async function GET() {
         name: displayName,
         email: user.email,
         role: user.role as "user" | "admin",
+        tokenVersion: user.tokenVersion,
       });
       response.cookies.set(COOKIE_NAME, token, {
         httpOnly: true,
@@ -60,6 +77,9 @@ export async function GET() {
     return response;
   } catch (error) {
     console.error("Session lookup error:", error);
-    return NextResponse.json({ authenticated: false, user: null });
+    return NextResponse.json(
+      { authenticated: false, user: null },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   }
 }

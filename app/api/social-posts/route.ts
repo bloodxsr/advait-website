@@ -3,6 +3,7 @@ import { getSocialPosts, createSocialPost } from "@/lib/services/social-posts";
 import { requireRole } from "@/lib/auth";
 import { createSocialPostSchema } from "@/lib/validators/social-posts";
 import { parseLimit, parseOffset } from "@/lib/query";
+import { getClientIp } from "@/lib/client-ip";
 
 export async function GET(req: Request) {
   try {
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const post = await createSocialPost(admin.userId, result.data);
+    const post = await createSocialPost(admin.userId, result.data, getClientIp(req));
     return NextResponse.json({ post }, { status: 201 });
   } catch (err: any) {
     if (err.message === "UNAUTHORIZED") {

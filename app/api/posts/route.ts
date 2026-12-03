@@ -1,19 +1,35 @@
 import { NextResponse } from "next/server";
 import { getPosts, createPost } from "@/lib/services/posts";
-import { requireUser } from "@/lib/auth";
+import { requireRole, requireUser } from "@/lib/auth";
 import { createPostSchema } from "@/lib/validators/posts";
 import { parseLimit } from "@/lib/query";
+import { contentStatusRequiresAdmin, parseContentStatus } from "@/lib/content-status";
 
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const subtopic = searchParams.get("subtopic") || undefined;
-    const status = searchParams.get("status") || "approved";
+    const status = parseContentStatus(searchParams.get("status"));
     const limit = parseLimit(searchParams.get("limit"), 20);
 
-    const data = await getPosts(subtopic, status, limit);
+    if (!status) {
+      return NextResponse.json({ error: "Invalid post status" }, { status: 400 });
+    }
+
+    const includePrivate = contentStatusRequiresAdmin(status);
+    if (includePrivate) {
+      await requireRole("admin");
+    }
+
+    const data = await getPosts(subtopic, status, limit, includePrivate);
     return NextResponse.json({ posts: data });
   } catch (err: any) {
+    if (err.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (err.message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Admin privileges required" }, { status: 403 });
+    }
     console.error("Get posts error:", err);
     return NextResponse.json({ error: "Failed to fetch posts" }, { status: 500 });
   }

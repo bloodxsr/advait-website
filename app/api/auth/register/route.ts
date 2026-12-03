@@ -5,9 +5,25 @@ import { db } from "@/lib/db";
 import { users } from "@/db/schema";
 import { registerSchema } from "@/lib/validators/auth";
 import { isEmailDeliveryConfigured, sendEmailVerification } from "@/lib/email-verification";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import { getClientIpRateLimitKey, hashRateLimitIdentifier } from "@/lib/client-ip";
+
+const BCRYPT_ROUNDS = 12;
+const REGISTRATION_MESSAGE = "If registration can be completed, check your email for next steps.";
 
 export async function POST(req: Request) {
   try {
+    const ipLimit = await consumeRateLimit(
+      `register:${getClientIpRateLimitKey(req)}`,
+      5
+    );
+    if (!ipLimit.allowed) {
+      return NextResponse.json(
+        { message: REGISTRATION_MESSAGE },
+        { status: 429, headers: { "Retry-After": String(ipLimit.retryAfterSeconds) } }
+      );
+    }
+
     const body = await req.json();
     const result = registerSchema.safeParse(body);
 
@@ -36,6 +52,16 @@ export async function POST(req: Request) {
       section,
     } = result.data;
     const normalizedEmail = email.toLowerCase();
+    const emailLimit = await consumeRateLimit(
+      `register:email:${hashRateLimitIdentifier(normalizedEmail)}`,
+      3
+    );
+    if (!emailLimit.allowed) {
+      return NextResponse.json(
+        { message: REGISTRATION_MESSAGE },
+        { status: 429, headers: { "Retry-After": String(emailLimit.retryAfterSeconds) } }
+      );
+    }
 
     const [existing] = await db
       .select({ id: users.id })
@@ -44,13 +70,10 @@ export async function POST(req: Request) {
       .limit(1);
 
     if (existing) {
-      return NextResponse.json(
-        { error: "An account with this email already exists" },
-        { status: 409 }
-      );
+      return NextResponse.json({ message: REGISTRATION_MESSAGE }, { status: 202 });
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
     const [newUser] = await db
       .insert(users)
       .values({
@@ -69,10 +92,7 @@ export async function POST(req: Request) {
       .returning({ id: users.id, email: users.email });
 
     if (!newUser) {
-      return NextResponse.json(
-        { error: "An account with this email already exists" },
-        { status: 409 }
-      );
+      return NextResponse.json({ message: REGISTRATION_MESSAGE }, { status: 202 });
     }
 
     try {
@@ -89,8 +109,8 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(
-      { verificationRequired: true, message: "Check your email for a verification link." },
-      { status: 201 }
+      { message: REGISTRATION_MESSAGE },
+      { status: 202 }
     );
   } catch (error) {
     console.error("Register error:", error);

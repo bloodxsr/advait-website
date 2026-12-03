@@ -38,6 +38,7 @@ export const users = pgTable(
     passwordHash: text("password_hash"),
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     role: text("role").default("user").notNull(), // 'user' | 'admin'
+    tokenVersion: integer("token_version").default(0).notNull(),
     headline: text("headline"),
     year: text("year"), // e.g. "3rd Year"
     section: text("section"), // e.g. "Section B"
@@ -149,6 +150,25 @@ export const messages = pgTable(
   ]
 );
 
+export const messageBlocks = pgTable(
+  "message_blocks",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    blockedUserId: uuid("blocked_user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check("message_blocks_no_self_block_check", sql`${table.userId} <> ${table.blockedUserId}`),
+    uniqueIndex("message_blocks_user_blocked_unique_idx").on(table.userId, table.blockedUserId),
+    index("message_blocks_blocked_user_idx").on(table.blockedUserId),
+  ]
+);
+
 export const notifications = pgTable(
   "notifications",
   {
@@ -193,6 +213,53 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   receivedMessages: many(messages, { relationName: "receivedMessages" }),
   notifications: many(notifications),
 }));
+
+export const adminRoleAudit = pgTable(
+  "admin_role_audit",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    targetId: uuid("target_id").references(() => users.id, { onDelete: "set null" }),
+    actorEmail: text("actor_email").notNull(),
+    targetEmail: text("target_email").notNull(),
+    previousRole: text("previous_role").notNull(),
+    newRole: text("new_role").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      "admin_role_audit_previous_role_check",
+      sql`${table.previousRole} in ('user', 'admin')`
+    ),
+    check(
+      "admin_role_audit_new_role_check",
+      sql`${table.newRole} in ('user', 'admin')`
+    ),
+    check(
+      "admin_role_audit_role_change_check",
+      sql`${table.previousRole} <> ${table.newRole}`
+    ),
+    index("admin_role_audit_created_idx").on(table.createdAt),
+  ]
+);
+
+export const auditLogs = pgTable(
+  "audit_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    action: text("action").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    requestIp: text("request_ip"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("audit_logs_actor_created_idx").on(table.actorId, table.createdAt),
+    index("audit_logs_target_created_idx").on(table.targetType, table.targetId, table.createdAt),
+  ]
+);
 
 export const messagesRelations = relations(messages, ({ one }) => ({
   sender: one(users, {

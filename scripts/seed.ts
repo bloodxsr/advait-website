@@ -5,10 +5,34 @@ import bcrypt from "bcryptjs";
 import * as schema from "../db/schema";
 import { eq } from "drizzle-orm";
 
-const sql = postgres(process.env.DIRECT_URL || process.env.DATABASE_URL!);
+const databaseUrl = process.env.DIRECT_URL || process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error("DIRECT_URL or DATABASE_URL must be configured before running the seed script.");
+}
+const sql = postgres(databaseUrl, { prepare: false, ssl: "require" });
 const db = drizzle(sql, { schema });
+const adminEmail = process.env.ADMIN_OWNER_EMAIL?.trim().toLowerCase();
 
 async function seed() {
+  if (!adminEmail) {
+    throw new Error("ADMIN_OWNER_EMAIL must be configured before running the seed script.");
+  }
+
+  const [existingAdmin] = await db
+    .select({ id: schema.users.id, role: schema.users.role })
+    .from(schema.users)
+    .where(eq(schema.users.email, adminEmail))
+    .limit(1);
+
+  if (existingAdmin && existingAdmin.role !== "admin") {
+    throw new Error("ADMIN_OWNER_EMAIL must belong to an existing admin account.");
+  }
+
+  const initialAdminPassword = process.env.INITIAL_ADMIN_PASSWORD;
+  if (!existingAdmin && !initialAdminPassword) {
+    throw new Error("INITIAL_ADMIN_PASSWORD is required to create the initial admin account.");
+  }
+
   console.log("🌱 Setting up clean foundation (divisions, subtopics, admin account)...");
 
   // 1. Official Working Divisions
@@ -90,18 +114,13 @@ async function seed() {
   }
 
   // 3. Lead Architect Admin Account
-  const adminEmail = "admin@advait.collective";
-  const existingAdmin = await db
-    .select()
-    .from(schema.users)
-    .where(eq(schema.users.email, adminEmail));
-
-  if (existingAdmin.length === 0) {
-    const passwordHash = await bcrypt.hash("advait2026admin", 10);
+  if (!existingAdmin && initialAdminPassword) {
+    const passwordHash = await bcrypt.hash(initialAdminPassword, 12);
     await db.insert(schema.users).values({
       name: "Advait Administrator",
       email: adminEmail,
       passwordHash,
+      emailVerifiedAt: new Date(),
       role: "admin",
       headline: "Lead Architect · Advait Collective",
       year: "Lead",
@@ -111,7 +130,7 @@ async function seed() {
       divisionId: redDiv?.id,
       isLeader: true,
     });
-    console.log("✓ Admin account created: admin@advait.collective (password: advait2026admin)");
+    console.log("✓ Initial admin account created for ADMIN_OWNER_EMAIL.");
   }
 
   // 4. Official Social Links

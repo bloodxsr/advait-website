@@ -3,7 +3,10 @@ import { users, divisions, pointsEntries } from "@/db/schema";
 import { sql, eq, desc, and } from "drizzle-orm";
 import { getUserDisplayName } from "@/lib/user-display";
 
-export async function getMembersByDivision(divisionSlug?: string) {
+export async function getMembersByDivision(
+  divisionSlug?: string,
+  includeEmail = false
+) {
   const conditions = [];
 
   if (divisionSlug && divisionSlug !== "all") {
@@ -12,11 +15,9 @@ export async function getMembersByDivision(divisionSlug?: string) {
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  const result = await db
-    .select({
+  const selection = {
       id: users.id,
       name: users.name,
-      email: users.email,
       role: users.role,
       headline: users.headline,
       year: users.year,
@@ -34,7 +35,11 @@ export async function getMembersByDivision(divisionSlug?: string) {
       isDivisionLead: users.isDivisionLead,
       isLeader: users.isLeader,
       totalPoints: sql<number>`coalesce(sum(${pointsEntries.points}), 0)::int`,
-    })
+      ...(includeEmail ? { email: users.email } : {}),
+    };
+
+  const result = await db
+    .select(selection)
     .from(users)
     .leftJoin(divisions, eq(users.divisionId, divisions.id))
     .leftJoin(pointsEntries, eq(users.id, pointsEntries.userId))
@@ -53,7 +58,6 @@ export async function getMemberById(memberId: string) {
     .select({
       id: users.id,
       name: users.name,
-      email: users.email,
       role: users.role,
       headline: users.headline,
       year: users.year,

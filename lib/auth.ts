@@ -8,11 +8,13 @@ import { z } from "zod";
 
 const authSecret = process.env.AUTH_SECRET;
 
-if (!authSecret) {
-  throw new Error("AUTH_SECRET must be configured");
+if (!authSecret || new TextEncoder().encode(authSecret).length < 32) {
+  throw new Error("AUTH_SECRET must contain at least 32 bytes of random data");
 }
 
 const SECRET_KEY = new TextEncoder().encode(authSecret);
+const SESSION_ISSUER = "advait-collective";
+const SESSION_AUDIENCE = "advait-web";
 
 export const COOKIE_NAME = "advait_session";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
@@ -22,21 +24,27 @@ export interface SessionPayload {
   email: string;
   name: string;
   role: "user" | "admin";
+  tokenVersion: number;
 }
+
+type SessionIdentity = Omit<SessionPayload, "tokenVersion"> & { tokenVersion?: number };
 
 const sessionPayloadSchema = z.object({
   userId: z.string().uuid(),
   email: z.string().email(),
   name: z.string().min(1),
   role: z.enum(["user", "admin"]),
+  tokenVersion: z.number().int().nonnegative().default(0),
 });
 
 /**
  * Creates an encrypted JWT session token valid for 7 days
  */
-export async function createSessionToken(payload: SessionPayload): Promise<string> {
+export async function createSessionToken(payload: SessionIdentity): Promise<string> {
   return await new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
+    .setIssuer(SESSION_ISSUER)
+    .setAudience(SESSION_AUDIENCE)
     .setIssuedAt()
     .setExpirationTime("7d")
     .sign(SECRET_KEY);
@@ -44,7 +52,7 @@ export async function createSessionToken(payload: SessionPayload): Promise<strin
 
 export async function setSessionCookies(
   response: NextResponse,
-  user: SessionPayload
+  user: SessionIdentity
 ): Promise<void> {
   const token = await createSessionToken(user);
   const options = {
@@ -68,7 +76,10 @@ export async function setSessionCookies(
  */
 export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, SECRET_KEY);
+    const { payload } = await jwtVerify(token, SECRET_KEY, {
+      issuer: SESSION_ISSUER,
+      audience: SESSION_AUDIENCE,
+    });
     const result = sessionPayloadSchema.safeParse(payload);
     return result.success ? result.data : null;
   } catch {
@@ -94,7 +105,33 @@ export async function requireUser(): Promise<SessionPayload> {
   if (!session) {
     throw new Error("UNAUTHORIZED");
   }
-  return session;
+
+  const [user] = await db
+    .select({
+      email: users.email,
+      name: users.name,
+      role: users.role,
+      tokenVersion: users.tokenVersion,
+    })
+    .from(users)
+    .where(eq(users.id, session.userId))
+    .limit(1);
+
+  if (
+    !user ||
+    user.tokenVersion !== session.tokenVersion ||
+    (user.role !== "user" && user.role !== "admin")
+  ) {
+    throw new Error("UNAUTHORIZED");
+  }
+
+  return {
+    ...session,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    tokenVersion: user.tokenVersion,
+  };
 }
 
 /**
@@ -102,15 +139,9 @@ export async function requireUser(): Promise<SessionPayload> {
  */
 export async function requireRole(role: "user" | "admin"): Promise<SessionPayload> {
   const session = await requireUser();
-  const [user] = await db
-    .select({ role: users.role })
-    .from(users)
-    .where(eq(users.id, session.userId))
-    .limit(1);
-
-  if (!user || (role === "admin" && user.role !== "admin") || (role === "user" && user.role !== "user")) {
+  if (role !== session.role) {
     throw new Error("FORBIDDEN");
   }
 
-  return { ...session, role: user.role as "user" | "admin" };
+  return session;
 }

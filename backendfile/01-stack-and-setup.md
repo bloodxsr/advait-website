@@ -19,7 +19,7 @@ Final choice: **Next.js + Supabase** (Postgres and Storage) with Auth.js for log
 app/api/<module>/route.ts   thin handlers: auth check, parse input, call a service
 lib/db.ts                   Drizzle client (pooled Supabase connection)
 lib/auth.ts                 Auth.js config
-lib/storage.ts              Supabase Storage signed upload helper
+lib/storage.ts              Server-mediated Supabase Storage upload helper
 lib/services/<module>.ts    business logic and queries
 lib/validators/<module>.ts  Zod schemas
 db/schema.ts                Drizzle schema

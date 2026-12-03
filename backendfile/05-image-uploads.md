@@ -1,30 +1,33 @@
 # 05 Image Uploads (Supabase Storage)
 
-Images never pass through your database or serverless functions. The browser uploads straight to Supabase Storage with a short-lived signed upload URL.
+Images are uploaded through the authenticated application route and written to
+Supabase Storage with the server-only service role key.
 
 ## Flow
-1. **Ask:** client calls `POST /api/uploads/sign` with `{ kind, contentType, size }`.
-2. **Check:** the server verifies login, `kind` (`avatar`, `post-cover`, `event`) and the caller's role (`event` needs an admin).
-3. **Sign:** the server builds the object key, calls `createSignedUploadUrl(key)` with the **service role key**, and returns `{ path, token, publicUrl }`.
-4. **Upload:** the browser calls `uploadToSignedUrl(path, token, file)`.
-5. **Save:** the client sends `publicUrl` with the normal API call (profile update, post, event).
-6. **Serve:** pages use `next/image`; allow the Supabase host in `images.remotePatterns`.
+1. The browser sends the file and upload kind to `POST /api/uploads`.
+2. The route verifies the signed-in user and admin-only upload kinds.
+3. The server enforces a 5 MB limit, checks JPEG/PNG/WebP signatures against
+   the declared MIME type, and applies a per-user upload rate limit.
+4. Sharp decodes and re-encodes each image (maximum 25 megapixels), removing
+   trailing payloads and metadata before storage.
+5. The server creates a UUID-based key and uploads with `upsert: false`.
+6. Image validators accept only public URLs from this project's `media` bucket.
 
 ## Bucket settings (set once)
 - Bucket name `media`, **public** (read through the CDN).
-- File size limit 5 MB and allowed types `image/jpeg, image/png, image/webp`, set in the bucket settings so the limit is enforced by Supabase, not only by your code.
+- Set a 5 MB file-size limit and allow only `image/jpeg, image/png, image/webp`
+  in the Supabase bucket settings as defense in depth.
 
 ## Keys
-`avatars/{userId}/{uuid}.webp`, `posts/{userId}/{uuid}.webp`, `events/{uuid}.webp`
-
-When saving a URL, check that it starts with your bucket's public URL and, for avatars and posts, with the caller's own prefix. This stops people attaching someone else's image.
+`avatars/{userId}/{uuid}.jpg`, `profile-covers/{userId}/{uuid}.png`,
+`posts/{userId}/{uuid}.webp`, `events/{uuid}.jpg`, and `social/{userId}/{uuid}.png`.
 
 ## Rules
 - The service role key stays on the server. Never put it in a `NEXT_PUBLIC_` variable.
-- The browser only needs the public (anon / publishable) key to run `uploadToSignedUrl`.
+- Never issue signed upload URLs to clients; they do not enforce the requested size or MIME type.
 - Orphan files (uploaded but never saved) can be cleaned up later with a scheduled job.
 
-Code samples are in [11-supabase-setup](11-supabase-setup.md).
+Keep the bucket MIME and size restrictions enabled as defense in depth.
 
 ## Next
 

@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server";
 import { deleteSocialPost } from "@/lib/services/social-posts";
 import { requireRole } from "@/lib/auth";
+import { getClientIp } from "@/lib/client-ip";
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole("admin");
+    const admin = await requireRole("admin");
     const { id } = await params;
 
-    const deleted = await deleteSocialPost(id);
+    const deleted = await deleteSocialPost(id, admin.userId, getClientIp(req));
     if (!deleted) {
       return NextResponse.json({ error: "Social post not found" }, { status: 404 });
     }

@@ -129,6 +129,15 @@ interface TagRequestRecord {
   reviewedAt: string | null;
 }
 
+interface AdminRoleAuditEvent {
+  id: string;
+  actorEmail: string;
+  targetEmail: string;
+  previousRole: "user" | "admin";
+  newRole: "user" | "admin";
+  createdAt: string;
+}
+
 type AdminTab = "queue" | "projects" | "builders" | "social" | "resources" | "members" | "tag-requests";
 type SocialSubTab = "all" | "photo" | "events" | "news" | "gallery";
 
@@ -152,6 +161,14 @@ export default function AdminPage() {
   const [eventsList, setEventsList] = useState<EventRecord[]>([]);
   const [resourcesList, setResourcesList] = useState<ResourceRecord[]>([]);
   const [membersList, setMembersList] = useState<MemberRecord[]>([]);
+  const [adminAccessEvents, setAdminAccessEvents] = useState<AdminRoleAuditEvent[]>([]);
+  const [adminAccessUserId, setAdminAccessUserId] = useState("");
+  const [canManageAdminAccess, setCanManageAdminAccess] = useState(false);
+  const [adminOwnerConfigured, setAdminOwnerConfigured] = useState(false);
+  const [adminAccessLoaded, setAdminAccessLoaded] = useState(false);
+  const [adminAccessError, setAdminAccessError] = useState("");
+  const [adminAccessMessage, setAdminAccessMessage] = useState("");
+  const [adminRoleActionLoading, setAdminRoleActionLoading] = useState<string | null>(null);
   const [tagRequests, setTagRequests] = useState<TagRequestRecord[]>([]);
   const [tagRequestError, setTagRequestError] = useState("");
 
@@ -224,6 +241,7 @@ export default function AdminPage() {
         resourcesRes,
         membersRes,
         tagRequestsRes,
+        accessRes,
       ] = await Promise.all([
         fetch("/api/admin/stats"),
         fetch("/api/admin/approvals"),
@@ -232,8 +250,9 @@ export default function AdminPage() {
         fetch("/api/social-posts"),
         fetch("/api/events"),
         fetch("/api/resources"),
-        fetch("/api/members"),
+        fetch("/api/admin/members"),
         fetch("/api/admin/tag-requests"),
+        fetch("/api/admin/access"),
       ]);
 
       if (statsRes.ok) {
@@ -331,11 +350,73 @@ export default function AdminPage() {
         setTagRequestError(requestData.error || "Failed to load tag requests.");
       }
 
+      if (accessRes.ok) {
+        const accessData = await accessRes.json();
+        setAdminAccessUserId(accessData.currentUserId || "");
+        setCanManageAdminAccess(Boolean(accessData.canManageAdminAccess));
+        setAdminOwnerConfigured(Boolean(accessData.ownerConfigured));
+        setAdminAccessEvents(accessData.auditEvents || []);
+        setAdminAccessError("");
+      } else {
+        const accessData = await accessRes.json();
+        setAdminAccessError(accessData.error || "Could not load admin access controls.");
+      }
+      setAdminAccessLoaded(true);
+
     } catch (err) {
       console.error("Failed to load admin telemetry:", err);
       setTagRequestError("Could not load tag requests. Try refreshing the admin page.");
+      setAdminAccessError("Could not load admin access controls. Try refreshing the page.");
+      setAdminAccessLoaded(true);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAdminRoleChange = async (member: MemberRecord) => {
+    const nextRole = member.role === "admin" ? "user" : "admin";
+    const action = nextRole === "admin" ? "promote" : "revoke";
+    const confirmation =
+      nextRole === "admin"
+        ? `Promote ${member.name} (${member.email}) to admin? They will have access to all admin features.`
+        : `Revoke admin access for ${member.name} (${member.email})?`;
+
+    if (!window.confirm(confirmation)) return;
+
+    setAdminRoleActionLoading(member.id);
+    setAdminAccessError("");
+    setAdminAccessMessage("");
+
+    try {
+      const response = await fetch("/api/admin/access", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: member.id, role: nextRole }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || `Failed to ${action.toLowerCase()} admin access.`);
+      }
+
+      setMembersList((current) =>
+        current.map((item) => (item.id === member.id ? { ...item, role: data.user.role } : item))
+      );
+      if (data.auditEvent) {
+        setAdminAccessEvents((current) => [data.auditEvent, ...current].slice(0, 20));
+      }
+      setAdminAccessMessage(
+        nextRole === "admin"
+          ? `${member.name} now has admin access.`
+          : `Admin access was revoked for ${member.name}.`
+      );
+    } catch (error) {
+      console.error("Admin role update error:", error);
+      setAdminAccessError(
+        error instanceof Error ? error.message : "Could not update admin access."
+      );
+    } finally {
+      setAdminRoleActionLoading(null);
     }
   };
 
@@ -1433,6 +1514,54 @@ export default function AdminPage() {
               </div>
             </div>
 
+            {adminAccessLoaded && (
+              <section className={styles.adminAccessPanel} aria-labelledby="admin-access-title">
+                <div>
+                  <h3 id="admin-access-title" className={styles.adminAccessTitle}>Admin access</h3>
+                  <p className={styles.adminAccessDescription}>
+                    {canManageAdminAccess
+                      ? "Promotions and revocations are recorded. The configured owner account cannot change its own access."
+                      : adminOwnerConfigured
+                        ? "Only the account configured as ADMIN_OWNER_EMAIL can promote or revoke admin access."
+                        : "Admin access management is disabled until ADMIN_OWNER_EMAIL is set to a verified account that already has admin access."}
+                  </p>
+                </div>
+
+                {adminAccessError && (
+                  <p className={styles.adminAccessError} role="alert">{adminAccessError}</p>
+                )}
+                {adminAccessMessage && (
+                  <p className={styles.adminAccessSuccess} role="status">{adminAccessMessage}</p>
+                )}
+
+                {canManageAdminAccess && (
+                  <div className={styles.adminAccessHistory}>
+                    <h4>Recent role changes</h4>
+                    {adminAccessEvents.length === 0 ? (
+                      <p className={styles.adminAccessDescription}>No admin role changes recorded yet.</p>
+                    ) : (
+                      <ul className={styles.adminAccessEvents}>
+                        {adminAccessEvents.map((event) => (
+                          <li key={event.id} className={styles.adminAccessEvent}>
+                            <span>
+                              {event.actorEmail} {event.newRole === "admin" ? "promoted" : "revoked access for"}{" "}
+                              {event.targetEmail}
+                              <span className={styles.adminAccessEventRoles}>
+                                {event.previousRole} → {event.newRole}
+                              </span>
+                            </span>
+                            <time dateTime={event.createdAt}>
+                              {new Date(event.createdAt).toLocaleString()}
+                            </time>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
+
             <div className={styles.tableContainer}>
               <table className={styles.membersTable}>
                 <thead>
@@ -1531,17 +1660,35 @@ export default function AdminPage() {
 
                       {/* Action */}
                       <td>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setKarmaTarget(member);
-                            setKarmaPoints(25);
-                            setKarmaReason("");
-                          }}
-                          className={styles.awardKarmaBtn}
-                        >
-                          + Award Karma
-                        </button>
+                        <div className={styles.memberActions}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setKarmaTarget(member);
+                              setKarmaPoints(25);
+                              setKarmaReason("");
+                            }}
+                            className={styles.awardKarmaBtn}
+                          >
+                            + Award Karma
+                          </button>
+                          {canManageAdminAccess && member.id !== adminAccessUserId && (
+                            <button
+                              type="button"
+                              onClick={() => handleAdminRoleChange(member)}
+                              disabled={adminRoleActionLoading === member.id}
+                              className={`${styles.adminRoleActionBtn} ${
+                                member.role === "admin" ? styles.adminRoleRevokeBtn : ""
+                              }`}
+                            >
+                              {adminRoleActionLoading === member.id
+                                ? "Updating..."
+                                : member.role === "admin"
+                                  ? "Revoke admin"
+                                  : "Promote to admin"}
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}

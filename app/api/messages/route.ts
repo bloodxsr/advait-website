@@ -7,6 +7,7 @@ import {
   getMessageThread,
 } from "@/lib/services/messages";
 import { createMessageSchema } from "@/lib/validators/messages";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 const memberIdSchema = z.string().uuid();
 const privateHeaders = { "Cache-Control": "private, no-store" };
@@ -46,6 +47,12 @@ export async function GET(request: Request) {
         { status: 404, headers: privateHeaders }
       );
     }
+    if (error instanceof Error && error.message === "MESSAGE_BLOCKED") {
+      return NextResponse.json(
+        { error: "Messaging is unavailable for this member." },
+        { status: 403, headers: privateHeaders }
+      );
+    }
 
     console.error("Messages load error:", error);
     return NextResponse.json(
@@ -76,6 +83,23 @@ export async function POST(request: Request) {
       );
     }
 
+    const rateLimit = await consumeRateLimit(
+      `message:user:${session.userId}`,
+      20
+    );
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "Message limit reached. Please try again later." },
+        {
+          status: 429,
+          headers: {
+            ...privateHeaders,
+            "Retry-After": String(rateLimit.retryAfterSeconds),
+          },
+        }
+      );
+    }
+
     const message = await createMessage(
       session.userId,
       result.data.recipientId,
@@ -96,6 +120,12 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Member not found." },
         { status: 404, headers: privateHeaders }
+      );
+    }
+    if (error instanceof Error && error.message === "MESSAGE_BLOCKED") {
+      return NextResponse.json(
+        { error: "Messaging is unavailable for this member." },
+        { status: 403, headers: privateHeaders }
       );
     }
 

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { users, projects, posts, resources, pointsEntries } from "@/db/schema";
+import { users, projects, posts, resources, pointsEntries, auditLogs } from "@/db/schema";
 import { count, eq, sql } from "drizzle-orm";
 
 export async function getAdminStats() {
@@ -45,17 +45,34 @@ export async function getAdminStats() {
   };
 }
 
-export async function awardPoints(adminId: string, userId: string, points: number, reason: string) {
-  const [entry] = await db
-    .insert(pointsEntries)
-    .values({
-      userId,
-      points,
-      reason,
-      sourceType: "admin",
-      awardedBy: adminId,
-    })
-    .returning();
+export async function awardPoints(
+  adminId: string,
+  userId: string,
+  points: number,
+  reason: string,
+  requestIp?: string
+) {
+  return db.transaction(async (tx) => {
+    const [entry] = await tx
+      .insert(pointsEntries)
+      .values({
+        userId,
+        points,
+        reason,
+        sourceType: "admin",
+        awardedBy: adminId,
+      })
+      .returning();
 
-  return entry;
+    await tx.insert(auditLogs).values({
+      actorId: adminId,
+      action: "points.award",
+      targetType: "user",
+      targetId: userId,
+      metadata: { points, reason },
+      requestIp: requestIp || null,
+    })
+
+    return entry;
+  });
 }

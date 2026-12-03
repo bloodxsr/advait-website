@@ -17,56 +17,18 @@ Supabase exposes tables over a public REST API using the anon key. Tables create
 
 ## 5. Keys
 - `SUPABASE_SERVICE_ROLE_KEY` (a secret key on newer projects): server only.
-- Anon or publishable key: safe for the browser.
+- `NEXT_PUBLIC_SUPABASE_URL`: used by CSP and validation to restrict image URLs.
 
 ## 6. Code
 
-`drizzle.config.ts`
-```ts
-import { defineConfig } from "drizzle-kit";
-export default defineConfig({
-  schema: "./db/schema.ts",
-  out: "./db/migrations",
-  dialect: "postgresql",
-  dbCredentials: { url: process.env.DIRECT_URL! },
-});
-```
-
-`lib/db.ts` (the pooler needs prepared statements off)
-```ts
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-const client = postgres(process.env.DATABASE_URL!, { prepare: false });
-export const db = drizzle(client);
-```
-
-`lib/storage.ts` (server only)
-```ts
-import { createClient } from "@supabase/supabase-js";
-const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  auth: { persistSession: false },
-});
-export async function signUpload(key: string) {
-  const { data, error } = await supabase.storage.from("media").createSignedUploadUrl(key);
-  if (error) throw error;
-  const { data: pub } = supabase.storage.from("media").getPublicUrl(key);
-  return { path: data.path, token: data.token, publicUrl: pub.publicUrl };
-}
-```
-
-Browser upload (uses the anon key)
-```ts
-await supabaseBrowser.storage.from("media").uploadToSignedUrl(path, token, file);
-```
-
-`next.config.ts`
-```ts
-images: { remotePatterns: [{ protocol: "https", hostname: "<project-ref>.supabase.co",
-  pathname: "/storage/v1/object/public/media/**" }] }
-```
+Use the validated server upload in `app/api/uploads/route.ts`. The route checks
+the file bytes and stores the object via `lib/storage.ts`; do not reintroduce
+client-supplied signed upload URLs.
 
 ## 7. Seed
-Run [seed.sql](seed.sql) for the five divisions. Create the first admin with a script that hashes the password and inserts a user with `role = 'admin'`. Do not expose admin signup.
+Run [seed.sql](seed.sql) for the five divisions. The application seed script
+requires `ADMIN_OWNER_EMAIL` and an `INITIAL_ADMIN_PASSWORD` provided only to
+the seed process. Do not expose admin signup.
 
 These snippets are sketches. Check the current Supabase, Drizzle and Next.js docs for exact option names in your versions.
 

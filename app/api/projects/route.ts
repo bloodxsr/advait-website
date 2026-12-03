@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getProjects, createProject } from "@/lib/services/projects";
-import { requireUser } from "@/lib/auth";
+import { requireRole, requireUser } from "@/lib/auth";
 import { createProjectSchema } from "@/lib/validators/projects";
 import { parseLimit } from "@/lib/query";
+import { contentStatusRequiresAdmin, parseContentStatus } from "@/lib/content-status";
 
 export async function GET(req: Request) {
   try {
@@ -10,12 +11,30 @@ export async function GET(req: Request) {
     const type = searchParams.get("type") || undefined;
     const subtopic = searchParams.get("subtopic") || undefined;
     const division = searchParams.get("division") || undefined;
-    const status = searchParams.get("status") || "approved";
+    const status = parseContentStatus(searchParams.get("status"));
     const limit = parseLimit(searchParams.get("limit"));
 
-    const data = await getProjects({ type, subtopic, division, status, limit });
+    if (!status) {
+      return NextResponse.json({ error: "Invalid project status" }, { status: 400 });
+    }
+
+    const includePrivate = contentStatusRequiresAdmin(status);
+    if (includePrivate) {
+      await requireRole("admin");
+    }
+
+    const data = await getProjects(
+      { type, subtopic, division, status, limit },
+      includePrivate
+    );
     return NextResponse.json({ projects: data });
   } catch (err: any) {
+    if (err.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (err.message === "FORBIDDEN") {
+      return NextResponse.json({ error: "Admin privileges required" }, { status: 403 });
+    }
     console.error("Get projects error:", err);
     return NextResponse.json({ error: "Failed to fetch projects" }, { status: 500 });
   }

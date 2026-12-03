@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getPostBySlug, deletePost } from "@/lib/services/posts";
 import { requireRole } from "@/lib/auth";
+import { getClientIp } from "@/lib/client-ip";
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
@@ -22,14 +23,14 @@ export async function GET(
 }
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
-    await requireRole("admin");
+    const admin = await requireRole("admin");
     const { slug } = await params;
 
-    const deleted = await deletePost(slug);
+    const deleted = await deletePost(slug, admin.userId, getClientIp(req));
     if (!deleted) {
       return NextResponse.json({ error: "Post not found" }, { status: 404 });
     }

@@ -3,19 +3,14 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { getPostLoginRedirect, getSafeRedirectTarget } from "@/lib/auth-redirect";
 import styles from "./login.module.css";
 
 function AuthGateway() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedRedirect = searchParams.get("redirect");
-  const redirectTarget =
-    requestedRedirect &&
-    requestedRedirect.startsWith("/") &&
-    !requestedRedirect.startsWith("//") &&
-    !requestedRedirect.includes("\\")
-      ? requestedRedirect
-      : "/dashboard";
+  const redirectTarget = getSafeRedirectTarget(requestedRedirect);
   const isLocked = searchParams.get("locked") === "true";
   const initialMode = searchParams.get("mode") === "join" ? "join" : "signin";
 
@@ -70,15 +65,10 @@ function AuthGateway() {
         return;
       }
 
-      // If user is admin and redirect wasn't custom, send to /admin
-      let target = redirectTarget;
-      if (data.user?.role === "admin") {
-        target = (!redirectTarget || redirectTarget === "/dashboard") ? "/admin" : redirectTarget;
-      } else {
-        if (target === "/admin") {
-          target = "/dashboard";
-        }
-      }
+      const target = getPostLoginRedirect(
+        data.user?.role === "admin" ? "admin" : "user",
+        requestedRedirect
+      );
 
       // Full navigation ensures fresh session cookies are sent to server & middleware
       router.replace(target);
@@ -417,10 +407,11 @@ function AuthGateway() {
                         id="join-password"
                         type="password"
                         className={styles.input}
-                        placeholder="At least 6 characters"
+                        placeholder="At least 12 characters"
                         value={joinPassword}
                         onChange={(e) => setJoinPassword(e.target.value)}
-                        minLength={6}
+                        minLength={12}
+                        maxLength={72}
                         required
                         autoComplete="new-password"
                       />
@@ -437,7 +428,8 @@ function AuthGateway() {
                         placeholder="Enter your password again"
                         value={joinPasswordConfirmation}
                         onChange={(e) => setJoinPasswordConfirmation(e.target.value)}
-                        minLength={6}
+                        minLength={12}
+                        maxLength={72}
                         required
                         autoComplete="new-password"
                       />

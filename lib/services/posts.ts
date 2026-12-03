@@ -1,10 +1,15 @@
 import { db } from "@/lib/db";
-import { posts, users, subtopics, pointsEntries, notifications } from "@/db/schema";
+import { posts, users, subtopics, pointsEntries, notifications, auditLogs } from "@/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import type { z } from "zod";
 import type { createPostSchema } from "@/lib/validators/posts";
 
-export async function getPosts(subtopicSlug?: string, status = "approved", limit = 50) {
+export async function getPosts(
+  subtopicSlug?: string,
+  status = "approved",
+  limit = 50,
+  includePrivate = false
+) {
   const conditions = [];
 
   // Public users only see approved posts
@@ -18,8 +23,7 @@ export async function getPosts(subtopicSlug?: string, status = "approved", limit
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  return await db
-    .select({
+  const selection = {
       id: posts.id,
       slug: posts.slug,
       title: posts.title,
@@ -28,17 +32,21 @@ export async function getPosts(subtopicSlug?: string, status = "approved", limit
       coverImageUrl: posts.coverImageUrl,
       readTime: posts.readTime,
       status: posts.status,
-      reviewNote: posts.reviewNote,
       createdAt: posts.createdAt,
       subtopicId: subtopics.id,
       subtopicName: subtopics.name,
       subtopicSlug: subtopics.slug,
       authorId: users.id,
       authorName: users.name,
-      authorEmail: users.email,
       authorAvatar: users.avatarUrl,
       authorRole: users.headline,
-    })
+      ...(includePrivate
+        ? { reviewNote: posts.reviewNote, authorEmail: users.email }
+        : {}),
+    };
+
+  return await db
+    .select(selection)
     .from(posts)
     .leftJoin(users, eq(posts.authorId, users.id))
     .leftJoin(subtopics, eq(posts.subtopicId, subtopics.id))
@@ -69,7 +77,7 @@ export async function getPostBySlug(slug: string) {
     .from(posts)
     .leftJoin(users, eq(posts.authorId, users.id))
     .leftJoin(subtopics, eq(posts.subtopicId, subtopics.id))
-    .where(eq(posts.slug, slug))
+    .where(and(eq(posts.slug, slug), eq(posts.status, "approved")))
     .limit(1);
 
   return post || null;
@@ -160,7 +168,8 @@ export async function createPost(
 export async function reviewPost(
   adminId: string,
   postId: string,
-  input: { decision: "approved" | "rejected"; note?: string }
+  input: { decision: "approved" | "rejected"; note?: string },
+  requestIp?: string
 ) {
   return await db.transaction(async (tx) => {
     const [row] = await tx
@@ -206,18 +215,37 @@ export async function reviewPost(
       })
       .onConflictDoNothing();
 
+    await tx.insert(auditLogs).values({
+      actorId: adminId,
+      action: `post.review.${input.decision}`,
+      targetType: "post",
+      targetId: row.id,
+      metadata: { note: input.note || null },
+      requestIp: requestIp || null,
+    });
+
     return row;
   });
 }
 
-export async function deletePost(idOrSlug: string) {
+export async function deletePost(idOrSlug: string, adminId: string, requestIp?: string) {
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrSlug);
   const condition = isUuid ? eq(posts.id, idOrSlug) : eq(posts.slug, idOrSlug);
 
-  const [deleted] = await db
-    .delete(posts)
-    .where(condition)
-    .returning();
+  return db.transaction(async (tx) => {
+    const [deleted] = await tx.delete(posts).where(condition).returning();
 
-  return deleted || null;
+    if (deleted) {
+      await tx.insert(auditLogs).values({
+        actorId: adminId,
+        action: "post.delete",
+        targetType: "post",
+        targetId: deleted.id,
+        metadata: { slug: deleted.slug, title: deleted.title },
+        requestIp: requestIp || null,
+      });
+    }
+
+    return deleted || null;
+  });
 }

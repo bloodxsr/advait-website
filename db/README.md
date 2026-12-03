@@ -30,5 +30,10 @@ Existing users are marked verified so the migration does not interrupt their
 access. New email/password registrations must verify their email before signing
 in.
 
+`0007_admin_role_management.sql` adds owner-controlled admin promotion and
+revocation audit records. `0008_session_audit_and_message_blocks.sql` adds
+session-version revocation, an append-only application audit log, and member
+message blocks. Apply all migrations before deploying code that uses them.
+
 Review any future public Data API requirement before adding a policy. Do not
 grant broad `anon` or `authenticated` access as a shortcut.

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { events } from "@/db/schema";
+import { auditLogs, events } from "@/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import type { z } from "zod";
 import type { createEventSchema, updateEventSchema } from "@/lib/validators/events";
@@ -22,44 +22,95 @@ export async function getEvents(kind?: string, limit = 50, offset = 0) {
     .offset(offset);
 }
 
-export async function createEvent(input: z.infer<typeof createEventSchema>) {
-  const [created] = await db
-    .insert(events)
-    .values({
-      title: input.title,
-      description: input.description || null,
-      kind: input.kind,
-      imageUrl: input.imageUrl || null,
-      registrationUrl: input.registrationUrl || null,
-      location: input.location || null,
-      startsAt: new Date(input.startsAt),
-      endsAt: input.endsAt ? new Date(input.endsAt) : null,
-      status: input.status,
-    })
-    .returning();
+export async function createEvent(
+  input: z.infer<typeof createEventSchema>,
+  adminId: string,
+  requestIp?: string
+) {
+  return db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(events)
+      .values({
+        title: input.title,
+        description: input.description || null,
+        kind: input.kind,
+        imageUrl: input.imageUrl || null,
+        registrationUrl: input.registrationUrl || null,
+        location: input.location || null,
+        startsAt: new Date(input.startsAt),
+        endsAt: input.endsAt ? new Date(input.endsAt) : null,
+        status: input.status,
+      })
+      .returning();
 
-  return created;
+    await tx.insert(auditLogs).values({
+      actorId: adminId,
+      action: "event.create",
+      targetType: "event",
+      targetId: created.id,
+      metadata: { title: created.title },
+      requestIp: requestIp || null,
+    });
+
+    return created;
+  });
 }
 
-export async function updateEvent(id: string, input: z.infer<typeof updateEventSchema>) {
-  const values: any = { ...input };
-  if (input.startsAt) values.startsAt = new Date(input.startsAt);
-  if (input.endsAt) values.endsAt = new Date(input.endsAt);
+export async function updateEvent(
+  id: string,
+  input: z.infer<typeof updateEventSchema>,
+  adminId: string,
+  requestIp?: string
+) {
+  const values = {
+    title: input.title,
+    description: input.description,
+    kind: input.kind,
+    imageUrl: input.imageUrl,
+    registrationUrl: input.registrationUrl,
+    location: input.location,
+    startsAt: input.startsAt ? new Date(input.startsAt) : undefined,
+    endsAt: input.endsAt ? new Date(input.endsAt) : undefined,
+    status: input.status,
+  };
 
-  const [updated] = await db
-    .update(events)
-    .set(values)
-    .where(eq(events.id, id))
-    .returning();
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(events)
+      .set(values)
+      .where(eq(events.id, id))
+      .returning();
 
-  return updated || null;
+    if (updated) {
+      await tx.insert(auditLogs).values({
+        actorId: adminId,
+        action: "event.update",
+        targetType: "event",
+        targetId: updated.id,
+        metadata: { title: updated.title, fields: Object.keys(input) },
+        requestIp: requestIp || null,
+      });
+    }
+
+    return updated || null;
+  });
 }
 
-export async function deleteEvent(id: string) {
-  const [deleted] = await db
-    .delete(events)
-    .where(eq(events.id, id))
-    .returning();
+export async function deleteEvent(id: string, adminId: string, requestIp?: string) {
+  return db.transaction(async (tx) => {
+    const [deleted] = await tx.delete(events).where(eq(events.id, id)).returning();
 
-  return deleted || null;
+    if (deleted) {
+      await tx.insert(auditLogs).values({
+        actorId: adminId,
+        action: "event.delete",
+        targetType: "event",
+        targetId: deleted.id,
+        metadata: { title: deleted.title },
+        requestIp: requestIp || null,
+      });
+    }
+
+    return deleted || null;
+  });
 }

@@ -45,6 +45,7 @@ export async function PATCH(req: Request) {
       email: updated.email,
       name: updated.name,
       role: updated.role as "user" | "admin",
+      tokenVersion: updated.tokenVersion,
     });
     const response = NextResponse.json({ profile: updated });
     response.cookies.set(COOKIE_NAME, refreshedSession, {

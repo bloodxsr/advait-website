@@ -29,6 +29,7 @@ function getEmailTransport() {
 }
 
 export function isEmailDeliveryConfigured(): boolean {
+  const authUrl = process.env.AUTH_URL;
   const configured = Boolean(
     process.env.SMTP_HOST &&
       Number.isInteger(Number(process.env.SMTP_PORT)) &&
@@ -37,12 +38,12 @@ export function isEmailDeliveryConfigured(): boolean {
       process.env.SMTP_USER &&
       process.env.SMTP_PASSWORD &&
       process.env.SMTP_FROM &&
-      process.env.AUTH_URL
+      authUrl
   );
-  if (!configured) return false;
+  if (!authUrl || !configured) return false;
 
   try {
-    const url = new URL(process.env.AUTH_URL!);
+    const url = new URL(authUrl);
     return (
       (url.protocol === "http:" || url.protocol === "https:") &&
       !url.username &&

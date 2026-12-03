@@ -181,6 +181,21 @@ const POINT_TIER_STYLES: Record<string, { className: string; icon: string }> = {
   Starter: { className: "tierStarter", icon: "○" },
 };
 
+function getBuilderHandle(github: string | null, name: string) {
+  if (github) {
+    try {
+      const value = github.startsWith("http")
+        ? github
+        : `https://github.com/${github.replace(/^@/, "")}`;
+      const handle = new URL(value).pathname.split("/").filter(Boolean)[0];
+      if (handle) return `@${handle}`;
+    } catch {
+    }
+  }
+
+  return `@${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
+}
+
 export default function HallOfBuildersPage() {
   const [buildersList, setBuildersList] = useState<Builder[]>([]);
   const [search, setSearch] = useState("");
@@ -202,7 +217,7 @@ export default function HallOfBuildersPage() {
               rank: item.rank.replace("#", ""),
               name: item.name,
               avatarUrl: item.avatarUrl || null,
-              handle: `@${item.email.split("@")[0]}`,
+              handle: getBuilderHandle(item.github, item.name),
               role: item.headline || (item.isLeader ? "Club leader" : item.isDivisionLead ? "Team lead" : "Member"),
               division: item.divisionSlug || "RED",
               points: `${item.totalPoints.toLocaleString()} pts`,

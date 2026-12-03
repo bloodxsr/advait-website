@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { socialPosts, users, divisions, notifications } from "@/db/schema";
+import { socialPosts, users, divisions, notifications, auditLogs } from "@/db/schema";
 import { eq, desc, and, ne } from "drizzle-orm";
 
 export interface CreateSocialPostInput {
@@ -46,7 +46,11 @@ export async function getSocialPosts(type?: string, divisionSlug?: string, limit
     .offset(offset);
 }
 
-export async function createSocialPost(authorId: string, input: CreateSocialPostInput) {
+export async function createSocialPost(
+  authorId: string,
+  input: CreateSocialPostInput,
+  requestIp?: string
+) {
   return db.transaction(async (tx) => {
     const [created] = await tx
       .insert(socialPosts)
@@ -82,15 +86,37 @@ export async function createSocialPost(authorId: string, input: CreateSocialPost
         .onConflictDoNothing();
     }
 
+    await tx.insert(auditLogs).values({
+      actorId: authorId,
+      action: "social-post.create",
+      targetType: "social-post",
+      targetId: created.id,
+      metadata: { title: created.title, type: created.type },
+      requestIp: requestIp || null,
+    });
+
     return created;
   });
 }
 
-export async function deleteSocialPost(id: string) {
-  const [deleted] = await db
-    .delete(socialPosts)
-    .where(eq(socialPosts.id, id))
-    .returning();
+export async function deleteSocialPost(id: string, adminId: string, requestIp?: string) {
+  return db.transaction(async (tx) => {
+    const [deleted] = await tx
+      .delete(socialPosts)
+      .where(eq(socialPosts.id, id))
+      .returning();
 
-  return deleted || null;
+    if (deleted) {
+      await tx.insert(auditLogs).values({
+        actorId: adminId,
+        action: "social-post.delete",
+        targetType: "social-post",
+        targetId: deleted.id,
+        metadata: { title: deleted.title },
+        requestIp: requestIp || null,
+      });
+    }
+
+    return deleted || null;
+  });
 }

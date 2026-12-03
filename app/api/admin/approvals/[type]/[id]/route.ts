@@ -4,6 +4,7 @@ import { reviewProject } from "@/lib/services/projects";
 import { reviewPost } from "@/lib/services/posts";
 import { reviewResource } from "@/lib/services/resources";
 import { reviewItemSchema } from "@/lib/validators/approvals";
+import { getClientIp } from "@/lib/client-ip";
 
 export async function PATCH(
   req: Request,
@@ -25,11 +26,11 @@ export async function PATCH(
     let updatedItem: any = null;
 
     if (type === "projects") {
-      updatedItem = await reviewProject(admin.userId, id, result.data);
+      updatedItem = await reviewProject(admin.userId, id, result.data, getClientIp(req));
     } else if (type === "posts") {
-      updatedItem = await reviewPost(admin.userId, id, result.data);
+      updatedItem = await reviewPost(admin.userId, id, result.data, getClientIp(req));
     } else if (type === "resources") {
-      updatedItem = await reviewResource(admin.userId, id, result.data);
+      updatedItem = await reviewResource(admin.userId, id, result.data, getClientIp(req));
     } else {
       return NextResponse.json(
         { error: `Invalid approval type: ${type}. Must be 'projects', 'posts', or 'resources'.` },

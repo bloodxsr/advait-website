@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server";
 import { deleteResource } from "@/lib/services/resources";
 import { requireRole } from "@/lib/auth";
+import { getClientIp } from "@/lib/client-ip";
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole("admin");
+    const admin = await requireRole("admin");
     const { id } = await params;
 
-    const deleted = await deleteResource(id);
+    const deleted = await deleteResource(id, admin.userId, getClientIp(req));
     if (!deleted) {
       return NextResponse.json({ error: "Resource not found" }, { status: 404 });
     }

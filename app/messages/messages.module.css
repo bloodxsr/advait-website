@@ -393,6 +393,21 @@
   color: #c084fc;
 }
 
+.blockButton {
+  padding: 8px 10px;
+  border: 1px solid rgba(244, 114, 182, 0.22);
+  border-radius: 6px;
+  background: transparent;
+  color: #e9a1c8;
+  font: 600 10px/1.4 var(--font-mono, monospace);
+  cursor: pointer;
+}
+
+.blockButton:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .mobileBack {
   display: none;
 }

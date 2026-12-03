@@ -3,6 +3,7 @@ import { getEvents, createEvent } from "@/lib/services/events";
 import { requireRole } from "@/lib/auth";
 import { createEventSchema } from "@/lib/validators/events";
 import { parseLimit, parseOffset } from "@/lib/query";
+import { getClientIp } from "@/lib/client-ip";
 
 export async function GET(req: Request) {
   try {
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    await requireRole("admin");
+    const admin = await requireRole("admin");
     const body = await req.json();
 
     const result = createEventSchema.safeParse(body);
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const event = await createEvent(result.data);
+    const event = await createEvent(result.data, admin.userId, getClientIp(req));
     return NextResponse.json({ event }, { status: 201 });
   } catch (err: any) {
     if (err.message === "UNAUTHORIZED") {

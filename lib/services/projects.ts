@@ -7,6 +7,7 @@ import {
   subtopics,
   pointsEntries,
   notifications,
+  auditLogs,
 } from "@/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import type { z } from "zod";
@@ -20,7 +21,7 @@ export interface ProjectFilter {
   limit?: number;
 }
 
-export async function getProjects(filter: ProjectFilter = {}) {
+export async function getProjects(filter: ProjectFilter = {}, includePrivate = false) {
   const { type, subtopic, division, status = "approved", limit = 100 } = filter;
   const conditions = [];
 
@@ -43,15 +44,13 @@ export async function getProjects(filter: ProjectFilter = {}) {
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  const projectList = await db
-    .select({
+  const selection = {
       id: projects.id,
       name: projects.name,
       description: projects.description,
       type: projects.type,
       link: projects.link,
       status: projects.status,
-      reviewNote: projects.reviewNote,
       createdAt: projects.createdAt,
       divisionId: divisions.id,
       divisionName: divisions.name,
@@ -60,8 +59,13 @@ export async function getProjects(filter: ProjectFilter = {}) {
       leadId: users.id,
       leadName: users.name,
       leadAvatar: users.avatarUrl,
-      leadEmail: users.email,
-    })
+      ...(includePrivate
+        ? { reviewNote: projects.reviewNote, leadEmail: users.email }
+        : {}),
+    };
+
+  const projectList = await db
+    .select(selection)
     .from(projects)
     .leftJoin(divisions, eq(projects.divisionId, divisions.id))
     .leftJoin(subtopics, eq(projects.subtopicId, subtopics.id))
@@ -156,7 +160,8 @@ export async function createProject(
 export async function reviewProject(
   adminId: string,
   projectId: string,
-  input: { decision: "approved" | "rejected"; note?: string }
+  input: { decision: "approved" | "rejected"; note?: string },
+  requestIp?: string
 ) {
   return await db.transaction(async (tx) => {
     const [row] = await tx
@@ -204,15 +209,37 @@ export async function reviewProject(
         .onConflictDoNothing();
     }
 
+    await tx.insert(auditLogs).values({
+      actorId: adminId,
+      action: `project.review.${input.decision}`,
+      targetType: "project",
+      targetId: row.id,
+      metadata: { note: input.note || null },
+      requestIp: requestIp || null,
+    });
+
     return row;
   });
 }
 
-export async function deleteProject(id: string) {
-  const [deleted] = await db
-    .delete(projects)
-    .where(eq(projects.id, id))
-    .returning();
+export async function deleteProject(id: string, adminId: string, requestIp?: string) {
+  return db.transaction(async (tx) => {
+    const [deleted] = await tx
+      .delete(projects)
+      .where(eq(projects.id, id))
+      .returning();
 
-  return deleted || null;
+    if (deleted) {
+      await tx.insert(auditLogs).values({
+        actorId: adminId,
+        action: "project.delete",
+        targetType: "project",
+        targetId: deleted.id,
+        metadata: { name: deleted.name },
+        requestIp: requestIp || null,
+      });
+    }
+
+    return deleted || null;
+  });
 }

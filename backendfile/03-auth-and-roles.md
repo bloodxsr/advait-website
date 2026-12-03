@@ -16,7 +16,9 @@
 Middleware only verifies the token. It does not hash passwords or query the database.
 
 ## Creating the first admin
-Do not expose admin signup. Seed one admin with a script, or promote a user by running an update directly in the database. Later admins can be promoted from the Admin Dashboard.
+Do not expose admin signup. Set `ADMIN_OWNER_EMAIL` to the verified email of an existing admin account. This is the only account allowed to promote verified members or revoke admin access from the Admin Dashboard. The owner cannot change its own role, and every role change is recorded in `admin_role_audit`.
+
+The seed script can create the initial admin using `ADMIN_OWNER_EMAIL` and `INITIAL_ADMIN_PASSWORD`; the password is required only when that account does not already exist. Keep both values in the local/deployment secret store, never in source control. Apply migration `0007_admin_role_management.sql` before deploying the access controls. If the configured owner account needs to change, update `ADMIN_OWNER_EMAIL` through deployment settings to another existing, verified admin account.
 
 ## Security checklist
 - Hash passwords with argon2 or bcrypt.

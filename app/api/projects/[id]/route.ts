@@ -2,16 +2,17 @@ import { NextResponse } from "next/server";
 import { deleteProject, reviewProject } from "@/lib/services/projects";
 import { requireRole } from "@/lib/auth";
 import { reviewItemSchema } from "@/lib/validators/approvals";
+import { getClientIp } from "@/lib/client-ip";
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole("admin");
+    const admin = await requireRole("admin");
     const { id } = await params;
 
-    const deleted = await deleteProject(id);
+    const deleted = await deleteProject(id, admin.userId, getClientIp(req));
     if (!deleted) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
@@ -46,7 +47,7 @@ export async function PATCH(
       );
     }
 
-    const updated = await reviewProject(admin.userId, id, result.data);
+    const updated = await reviewProject(admin.userId, id, result.data, getClientIp(req));
     return NextResponse.json({ project: updated });
   } catch (err: any) {
     if (err.message === "UNAUTHORIZED") {

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { resources, users, pointsEntries, notifications } from "@/db/schema";
+import { resources, users, pointsEntries, notifications, auditLogs } from "@/db/schema";
 import { eq, desc, or, and } from "drizzle-orm";
 import type { z } from "zod";
 import type { createResourceSchema, reviewResourceSchema } from "@/lib/validators/resources";
@@ -103,19 +103,33 @@ export async function submitResource(
   });
 }
 
-export async function deleteResource(id: string) {
-  const [deleted] = await db
-    .delete(resources)
-    .where(eq(resources.id, id))
-    .returning();
+export async function deleteResource(id: string, adminId: string, requestIp?: string) {
+  return db.transaction(async (tx) => {
+    const [deleted] = await tx
+      .delete(resources)
+      .where(eq(resources.id, id))
+      .returning();
 
-  return deleted || null;
+    if (deleted) {
+      await tx.insert(auditLogs).values({
+        actorId: adminId,
+        action: "resource.delete",
+        targetType: "resource",
+        targetId: deleted.id,
+        metadata: { title: deleted.title },
+        requestIp: requestIp || null,
+      });
+    }
+
+    return deleted || null;
+  });
 }
 
 export async function reviewResource(
   adminId: string,
   resourceId: string,
-  input: z.infer<typeof reviewResourceSchema>
+  input: z.infer<typeof reviewResourceSchema>,
+  requestIp?: string
 ) {
   return await db.transaction(async (tx) => {
     // Atomic update guarded by status = 'pending'
@@ -161,6 +175,15 @@ export async function reviewResource(
         sourceId: row.id,
       })
       .onConflictDoNothing();
+
+    await tx.insert(auditLogs).values({
+      actorId: adminId,
+      action: `resource.review.${input.decision}`,
+      targetType: "resource",
+      targetId: row.id,
+      metadata: { note: input.note || null },
+      requestIp: requestIp || null,
+    });
 
     return row;
   });

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { reviewResource } from "@/lib/services/resources";
 import { requireRole } from "@/lib/auth";
 import { reviewResourceSchema } from "@/lib/validators/resources";
+import { getClientIp } from "@/lib/client-ip";
 
 export async function PATCH(
   req: Request,
@@ -20,7 +21,7 @@ export async function PATCH(
       );
     }
 
-    const updated = await reviewResource(admin.userId, id, result.data);
+    const updated = await reviewResource(admin.userId, id, result.data, getClientIp(req));
     return NextResponse.json({ resource: updated });
   } catch (err: any) {
     if (err.message === "UNAUTHORIZED") {

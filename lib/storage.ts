@@ -14,26 +14,13 @@ function getStorageClient() {
   });
 }
 
-export async function signUpload(key: string) {
-  const supabase = getStorageClient();
-  const { data, error } = await supabase.storage
-    .from("media")
-    .createSignedUploadUrl(key);
-
-  if (error) throw new Error(`STORAGE_PROVIDER: ${error.message}`);
-
-  const { data: pub } = supabase.storage.from("media").getPublicUrl(key);
-
-  return { path: data.path, token: data.token, publicUrl: pub.publicUrl };
-}
-
 export async function uploadFile(buffer: Buffer, key: string, contentType: string) {
   const supabase = getStorageClient();
   const { error } = await supabase.storage
     .from("media")
     .upload(key, buffer, {
       contentType,
-      upsert: true,
+      upsert: false,
     });
 
   if (error) throw error;

@@ -5,17 +5,20 @@ import { users } from "@/db/schema";
 import { loginSchema } from "@/lib/validators/auth";
 import { setSessionCookies } from "@/lib/auth";
 import { eq } from "drizzle-orm";
-import { checkRateLimit, clearRateLimit, recordFailedAttempt } from "@/lib/rate-limit";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import { getClientIpRateLimitKey, hashRateLimitIdentifier } from "@/lib/client-ip";
+
+const BCRYPT_ROUNDS = 12;
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync("login-timing-placeholder-not-a-real-account", BCRYPT_ROUNDS);
 
 export async function POST(req: Request) {
   try {
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const clientKey = forwardedFor?.split(",")[0]?.trim() || "unknown";
-    const rateLimit = await checkRateLimit(`login:${clientKey}`);
-    if (!rateLimit.allowed) {
+    const ipKey = `login:${getClientIpRateLimitKey(req)}`;
+    const ipLimit = await consumeRateLimit(ipKey, 20);
+    if (!ipLimit.allowed) {
       return NextResponse.json(
         { error: "Too many login attempts. Please try again later." },
-        { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } }
+        { status: 429, headers: { "Retry-After": String(ipLimit.retryAfterSeconds) } }
       );
     }
 
@@ -30,6 +33,14 @@ export async function POST(req: Request) {
     }
 
     const { email, password, role } = result.data;
+    const emailKey = `login:email:${hashRateLimitIdentifier(email)}`;
+    const emailLimit = await consumeRateLimit(emailKey, 10);
+    if (!emailLimit.allowed) {
+      return NextResponse.json(
+        { error: "Too many login attempts. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(emailLimit.retryAfterSeconds) } }
+      );
+    }
 
     // Fetch user
     const [user] = await db
@@ -41,19 +52,11 @@ export async function POST(req: Request) {
     // Uniform error message for security (prevent email enumeration)
     const invalidCredentialsError = "Invalid email or password";
 
-    if (!user) {
-      await recordFailedAttempt(`login:${clientKey}`);
-      return NextResponse.json({ error: invalidCredentialsError }, { status: 401 });
-    }
-
-    // Verify password
-    if (!user.passwordHash) {
-      await recordFailedAttempt(`login:${clientKey}`);
-      return NextResponse.json({ error: invalidCredentialsError }, { status: 401 });
-    }
-    const passwordMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!passwordMatch) {
-      await recordFailedAttempt(`login:${clientKey}`);
+    const passwordMatch = await bcrypt.compare(
+      password,
+      user?.passwordHash || DUMMY_PASSWORD_HASH
+    );
+    if (!user || !user.passwordHash || !passwordMatch) {
       return NextResponse.json({ error: invalidCredentialsError }, { status: 401 });
     }
 
@@ -69,14 +72,11 @@ export async function POST(req: Request) {
 
     // Enforce role requirement when admin login is selected
     if (role === "admin" && user.role !== "admin") {
-      await recordFailedAttempt(`login:${clientKey}`);
       return NextResponse.json(
-        { error: "Access denied: this account does not possess administrative privileges" },
-        { status: 403 }
+        { error: invalidCredentialsError },
+        { status: 401 }
       );
     }
-
-    await clearRateLimit(`login:${clientKey}`);
 
     // Create session token
     const response = NextResponse.json({
@@ -97,6 +97,7 @@ export async function POST(req: Request) {
       email: user.email,
       name: user.name,
       role: user.role as "user" | "admin",
+      tokenVersion: user.tokenVersion,
     });
 
     return response;

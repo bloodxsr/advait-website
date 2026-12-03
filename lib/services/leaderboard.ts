@@ -34,7 +34,6 @@ export async function getLeaderboard(filters: LeaderboardFilter = {}) {
     .select({
       id: users.id,
       name: users.name,
-      email: users.email,
       role: users.role,
       headline: users.headline,
       year: users.year,

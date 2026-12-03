@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { awardPoints } from "@/lib/services/admin";
 import { z } from "zod";
+import { getClientIp } from "@/lib/client-ip";
 
 const awardPointsSchema = z.object({
   userId: z.string().uuid(),
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
     }
 
     const { userId, points, reason } = result.data;
-    const entry = await awardPoints(admin.userId, userId, points, reason);
+    const entry = await awardPoints(admin.userId, userId, points, reason, getClientIp(req));
 
     return NextResponse.json({ entry }, { status: 201 });
   } catch (err: any) {

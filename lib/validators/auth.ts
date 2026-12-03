@@ -3,7 +3,10 @@ import { z } from "zod";
 export const registerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").max(100),
   email: z.string().email("Invalid email address").toLowerCase(),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z
+    .string()
+    .min(12, "Password must be at least 12 characters")
+    .max(72, "Password must be no more than 72 characters"),
   github: z.string().trim().max(100).optional(),
   intentNote: z.string().trim().max(2000).optional(),
   department: z.string().optional(),

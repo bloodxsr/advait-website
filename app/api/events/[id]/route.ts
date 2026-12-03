@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { updateEvent, deleteEvent } from "@/lib/services/events";
 import { requireRole } from "@/lib/auth";
 import { updateEventSchema } from "@/lib/validators/events";
+import { getClientIp } from "@/lib/client-ip";
 
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole("admin");
+    const admin = await requireRole("admin");
     const { id } = await params;
     const body = await req.json();
 
@@ -20,7 +21,7 @@ export async function PATCH(
       );
     }
 
-    const updated = await updateEvent(id, result.data);
+    const updated = await updateEvent(id, result.data, admin.userId, getClientIp(req));
     if (!updated) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
@@ -39,14 +40,14 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireRole("admin");
+    const admin = await requireRole("admin");
     const { id } = await params;
 
-    const deleted = await deleteEvent(id);
+    const deleted = await deleteEvent(id, admin.userId, getClientIp(req));
     if (!deleted) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }

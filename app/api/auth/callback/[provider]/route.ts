@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import * as oauth from "oauth4webapi";
+import { getPostLoginRedirect } from "@/lib/auth-redirect";
 import { setSessionCookies } from "@/lib/auth";
 import {
   discoverGoogleAuthorizationServer,
@@ -119,17 +120,17 @@ export async function GET(
     }
 
     const result = await findOrCreateOAuthUser(identity);
-    const response = NextResponse.redirect(
-      new URL(
-        redirectPath.startsWith("/") && !redirectPath.startsWith("//") ? redirectPath : "/dashboard",
-        getAuthBaseUrl()
-      )
+    const redirectTarget = getPostLoginRedirect(
+      result.user.role === "admin" ? "admin" : "user",
+      redirectPath
     );
+    const response = NextResponse.redirect(new URL(redirectTarget, getAuthBaseUrl()));
     await setSessionCookies(response, {
       userId: result.user.id,
       email: result.user.email,
       name: result.user.name,
       role: result.user.role as "user" | "admin",
+      tokenVersion: result.user.tokenVersion,
     });
     clearFlowCookies(response, provider);
     return response;

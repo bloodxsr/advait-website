@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { httpUrlSchema } from "./url";
+import { bucketImageUrlSchema, httpsUrlSchema } from "./url";
 
 export const updateProfileSchema = z.object({
   name: z.string().min(2).max(100).optional(),
@@ -8,18 +8,18 @@ export const updateProfileSchema = z.object({
   year: z.string().optional(),
   section: z.string().optional(),
   department: z.string().optional(),
-  avatarUrl: httpUrlSchema.optional().or(z.literal("")),
-  coverImageUrl: httpUrlSchema.optional().or(z.literal("")),
+  avatarUrl: bucketImageUrlSchema.optional().or(z.literal("")),
+  coverImageUrl: bucketImageUrlSchema.optional().or(z.literal("")),
   techStack: z.array(z.string()).optional(),
   github: z
     .union([
-      httpUrlSchema,
+      httpsUrlSchema,
       z.string().regex(/^@?[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}[A-Za-z0-9])?$/, "Invalid GitHub username"),
     ])
     .optional()
     .or(z.literal("")),
-  linkedin: httpUrlSchema.optional().or(z.literal("")),
-  portfolio: httpUrlSchema.optional().or(z.literal("")),
+  linkedin: httpsUrlSchema.optional().or(z.literal("")),
+  portfolio: httpsUrlSchema.optional().or(z.literal("")),
 });
 
 export const profileSectionSchema = z.object({

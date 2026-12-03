@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { memberTagRequests, users, notifications } from "@/db/schema";
+import { memberTagRequests, users, notifications, auditLogs } from "@/db/schema";
 import { getUserDisplayName } from "@/lib/user-display";
 import {
   addApprovedMemberTag,
@@ -101,7 +101,8 @@ export async function createMemberTagRequest(userId: string, tag: MemberTag) {
 export async function reviewMemberTagRequest(
   requestId: string,
   adminId: string,
-  decision: "approved" | "rejected"
+  decision: "approved" | "rejected",
+  requestIp?: string
 ) {
   return db.transaction(async (tx) => {
     const [requestRef] = await tx
@@ -183,6 +184,15 @@ export async function reviewMemberTagRequest(
         sourceId: request.id,
       })
       .onConflictDoNothing();
+
+    await tx.insert(auditLogs).values({
+      actorId: adminId,
+      action: `member-tag.review.${decision}`,
+      targetType: "member-tag-request",
+      targetId: request.id,
+      metadata: { userId: request.userId, tag: request.tag },
+      requestIp: requestIp || null,
+    });
 
     return reviewedRequest;
   });

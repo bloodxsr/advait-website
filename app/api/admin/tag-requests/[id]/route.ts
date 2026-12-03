@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { reviewMemberTagRequest } from "@/lib/services/member-tag-requests";
 import { reviewMemberTagRequestSchema } from "@/lib/validators/member-tag-requests";
+import { getClientIp } from "@/lib/client-ip";
 
 const requestIdSchema = z.string().uuid();
 
@@ -35,7 +36,8 @@ export async function PATCH(
     const reviewedRequest = await reviewMemberTagRequest(
       id,
       admin.userId,
-      result.data.decision
+      result.data.decision,
+      getClientIp(request)
     );
     return NextResponse.json({ request: reviewedRequest });
   } catch (error) {
