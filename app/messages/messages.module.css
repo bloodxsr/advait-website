@@ -701,27 +701,55 @@
 
 @media (max-width: 760px) {
   .page {
-    padding: 92px 16px 40px;
+    display: flex;
+    height: 100dvh;
+    min-height: 0;
+    flex-direction: column;
+    padding: 56px 0 0;
+    box-sizing: border-box;
+  }
+
+  .container {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
   }
 
   .header {
-    align-items: flex-start;
-    gap: 16px;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px 12px;
+  }
+
+  .backLink {
+    margin-bottom: 8px;
+  }
+
+  .header h1 {
+    margin: 4px 0 0;
+    font-size: clamp(32px, 8vw, 40px);
+  }
+
+  .header p {
+    display: none;
   }
 
   .headerMeta {
-    gap: 14px;
-    padding-top: 42px;
+    gap: 0;
+    padding: 0;
   }
 
   .secureMark {
-    font-size: 0;
+    display: none;
   }
 
   .headerCount {
     flex-direction: column;
     align-items: flex-end;
-    gap: 4px;
+    gap: 3px;
   }
 
   .headerCount strong {
@@ -734,17 +762,27 @@
 
   .messagingLayout {
     display: block;
-    min-height: min(680px, calc(100dvh - 275px));
-    margin-top: 18px;
+    min-height: 0;
+    flex: 1;
+    margin-top: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   .inbox {
-    height: min(650px, calc(100dvh - 270px));
+    height: 100%;
     border-right: 0;
   }
 
   .threadPanel {
-    height: min(680px, calc(100dvh - 275px));
+    height: 100%;
+  }
+
+  .conversationList {
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .mobileThreadOpen .inbox {
@@ -806,8 +844,8 @@
 
 @media (max-width: 420px) {
   .page {
-    padding-right: 11px;
-    padding-left: 11px;
+    padding-right: 0;
+    padding-left: 0;
   }
 
   .header p {
@@ -816,7 +854,7 @@
   }
 
   .headerMeta {
-    padding-top: 40px;
+    padding-top: 0;
   }
 
   .inboxHeading {

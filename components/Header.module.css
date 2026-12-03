@@ -32,6 +32,12 @@
     box-shadow 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.loginHeader {
+  position: absolute;
+  left: 0;
+  transform: none;
+}
+
 :global(body[data-intro-active="true"]) .header {
   display: none !important;
   opacity: 0 !important;

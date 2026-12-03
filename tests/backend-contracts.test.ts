@@ -144,6 +144,14 @@ describe("backend contracts", () => {
     ).toBe("past");
     expect(
       getEventDisplayStatus({
+        kind: "salon",
+        status: "upcoming",
+        startsAt: "2026-12-01T22:00:00.000Z",
+        endsAt: "2026-12-01T23:00:00.000Z",
+      }, now)
+    ).toBe("past");
+    expect(
+      getEventDisplayStatus({
         kind: "workshop",
         status: "upcoming",
         startsAt: "2026-12-03T10:00:00.000Z",

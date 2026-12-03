@@ -325,10 +325,12 @@ export default function EventsPage() {
 
       setEventsList(allItems);
       const eventItemsForFeature = allItems.filter((item) => item.type === "event");
+      const activeEventItems = eventItemsForFeature.filter(
+        (item) => item.status === "upcoming" || item.status === "live"
+      );
       const firstSalon =
-        eventItemsForFeature.find((i) => i.typeLabel.includes("SALON") && (i.status === "upcoming" || i.status === "live")) ||
-        eventItemsForFeature.find((i) => i.status === "upcoming" || i.status === "live") ||
-        eventItemsForFeature[0];
+        activeEventItems.find((item) => item.typeLabel.includes("SALON")) ??
+        activeEventItems[0];
 
       if (firstSalon) {
         setFeaturedSalon({
@@ -394,11 +396,11 @@ export default function EventsPage() {
     return eventsList.filter((item) => {
       const matchesFilter =
         filter === "all"
-          ? true
+          ? item.type !== "event" || item.status !== "past"
           : filter === "upcoming"
             ? item.status === "upcoming" || item.status === "live"
             : filter === "past"
-              ? item.status === "past"
+              ? item.type === "event" && item.status === "past"
               : filter === "news"
                 ? item.status === "news"
                 : filter === "gallery"
@@ -595,7 +597,7 @@ export default function EventsPage() {
         </header>
 
         {/* ── 01. Featured Upcoming Salon Hero Banner ──────────────────────────── */}
-        {featuredSalon && (
+        {featuredSalon && (filter === "all" || filter === "upcoming") && (
           <section id="rsvp" className={styles.featuredSection}>
             <div className={styles.featuredCard}>
               <div className={styles.featuredTopRow}>
@@ -786,7 +788,7 @@ export default function EventsPage() {
                 className={`${styles.filterPill} ${filter === "all" ? styles.filterPillActive : ""
                   }`}
               >
-                All events
+                Current
               </button>
               <button
                 type="button"
@@ -874,7 +876,7 @@ export default function EventsPage() {
               {eventItems.length > 0 && renderContentSection(
                 "events",
                 "03",
-                "UPCOMING & PAST",
+                filter === "past" ? "PAST EVENTS" : "UPCOMING & LIVE",
                 "EVENTS",
                 eventItems,
                 "No events or salons are currently scheduled."

@@ -258,7 +258,9 @@ export function Header() {
   return (
     <header
       ref={headerRef}
-      className={`${styles.header} ${scrolled ? styles.scrolled : ""}`}
+      className={`${styles.header} ${scrolled && !isLoginPage ? styles.scrolled : ""} ${
+        isLoginPage ? styles.loginHeader : ""
+      }`}
     >
       <div className={styles.inner}>
         {/* Brand — Signature Advait Liquid Logo */}
