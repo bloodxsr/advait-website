@@ -560,7 +560,10 @@ export default function PublishStudioPage() {
         </header>
 
         {/* ── 02. Content Type Selector Grid (Role-Filtered) ──────────────── */}
-        <section className={styles.typeGrid} role="tablist">
+        <section
+          className={`${styles.typeGrid} ${isAdmin ? styles.typeGridAdmin : styles.typeGridMember}`}
+          role="tablist"
+        >
           {availableTypes.map((t) => {
             const isActive = selectedType === t.id;
             return (

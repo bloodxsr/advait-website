@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CountdownTimer } from "@/components/CountdownTimer";
 import { uploadWithSignedUrl } from "@/lib/client-upload";
 import { getEventDisplayStatus } from "@/lib/event-status";
+import { isSocialChannelVisible } from "@/lib/social-channel-visibility";
 import styles from "./events.module.css";
 
 type EventFilter = "all" | "upcoming" | "past" | "news" | "gallery" | "socials";
@@ -52,6 +53,13 @@ interface SocialChannel {
   badge: string;
   url: string;
   metric: string;
+}
+
+interface SocialLinkRecord {
+  id: string;
+  platform: string;
+  title: string;
+  url: string;
 }
 
 function formatEventDate(value?: string | null) {
@@ -108,36 +116,6 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
     badge: "Chat & events",
     url: "https://discord.com",
     metric: "3,200+ Members Active",
-  },
-  {
-    id: "soc-x",
-    num: "04",
-    name: "X / Twitter",
-    handle: "@advait_collective",
-    desc: "Short club updates and event announcements.",
-    badge: "Club updates",
-    url: "https://x.com",
-    metric: "Daily Announcements",
-  },
-  {
-    id: "soc-yt",
-    num: "05",
-    name: "YouTube Channel",
-    handle: "youtube.com/@advait",
-    desc: "Watch talks, workshops, and project demos.",
-    badge: "Videos",
-    url: "https://youtube.com",
-    metric: "Salon Video Vault",
-  },
-  {
-    id: "soc-news",
-    num: "06",
-    name: "Research Newsletter",
-    handle: "hello@advait.collective",
-    desc: "A regular email with club news, projects, and events.",
-    badge: "Email updates",
-    url: "mailto:hello@advait.collective",
-    metric: "Fortnightly Docket",
   },
 ];
 
@@ -350,17 +328,22 @@ export default function EventsPage() {
       }
 
       if (socRes.ok) {
-        const socData = await socRes.json();
-        const sItems: SocialChannel[] = (socData.socials || []).map((s: any, idx: number) => ({
-          id: s.id,
-          num: String(idx + 1).padStart(2, "0"),
-          name: s.title,
-          handle: s.platform === "github" ? "github.com/advait-collective" : `@advait_${s.platform}`,
-          desc: `Follow Advait on ${s.title} for club news and updates.`,
-          badge: `${s.title} updates`,
-          url: s.url,
-          metric: "Verified Collective Channel",
-        }));
+        const socData: { socialLinks?: SocialLinkRecord[] } = await socRes.json();
+        const sItems: SocialChannel[] = (socData.socialLinks || [])
+          .filter((social) => isSocialChannelVisible(social.platform, social.title))
+          .map((social, idx) => ({
+            id: social.id,
+            num: String(idx + 1).padStart(2, "0"),
+            name: social.title,
+            handle:
+              social.platform === "github"
+                ? "github.com/advait-collective"
+                : `@advait_${social.platform}`,
+            desc: `Follow Advait on ${social.title} for club news and updates.`,
+            badge: `${social.title} updates`,
+            url: social.url,
+            metric: "Verified Collective Channel",
+          }));
 
         if (sItems.length > 0) {
           setSocialChannels(sItems);

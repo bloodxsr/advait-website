@@ -12,6 +12,7 @@ import {
 import { updateProfileSchema } from "@/lib/validators/users";
 import { getUserDisplayName } from "@/lib/user-display";
 import { getEventDisplayStatus } from "@/lib/event-status";
+import { isSocialChannelVisible } from "@/lib/social-channel-visibility";
 import { getVerifiedGitHubEmail, isOAuthProvider } from "@/lib/oauth-auth";
 
 describe("backend contracts", () => {
@@ -172,5 +173,12 @@ describe("backend contracts", () => {
         startsAt: "2026-12-03T10:00:00.000Z",
       }, now)
     ).toBe("news");
+  });
+
+  it("hides removed social channels but keeps supported channels", () => {
+    expect(isSocialChannelVisible("twitter", "X / Twitter")).toBe(false);
+    expect(isSocialChannelVisible("youtube", "YouTube Channel")).toBe(false);
+    expect(isSocialChannelVisible("newsletter", "Research Newsletter")).toBe(false);
+    expect(isSocialChannelVisible("github", "GitHub Organization")).toBe(true);
   });
 });

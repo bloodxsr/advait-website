@@ -4,17 +4,20 @@
 
 .page {
   min-height: 100vh;
-  background-color: #070709;
-  background-image: 
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(168, 85, 247, 0.12), transparent),
-    radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.06), transparent 40%);
-  color: #ededed;
-  padding: 120px 24px 80px;
-  font-family: "Poppins", var(--font-poppins), var(--font-system), sans-serif;
+  background:
+    radial-gradient(ellipse 95% 45% at 50% 0%, rgba(255, 255, 255, 0.09) 0%, rgba(226, 232, 240, 0.05) 30%, transparent 55%),
+    radial-gradient(circle at 85% 20%, rgba(244, 114, 182, 0.07) 0%, transparent 45%),
+    radial-gradient(circle at 15% 45%, rgba(147, 51, 234, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 75% 80%, rgba(124, 58, 237, 0.1) 0%, transparent 45%),
+    #070709;
+  color: #ffffff;
+  padding: 112px max(24px, 3.5vw) 88px;
+  font-family: var(--font-space), var(--font-system), sans-serif;
 }
 
 .container {
-  max-width: 1080px;
+  width: 100%;
+  max-width: min(1560px, 100%);
   margin: 0 auto;
 }
 
@@ -35,12 +38,12 @@
 }
 
 .mainHeading {
-  font-size: clamp(32px, 5vw, 48px);
+  font-size: clamp(40px, 5.5vw, 76px);
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
   color: #ffffff;
-  margin: 0 0 12px;
+  margin: 0 0 16px;
 }
 
 .subHeading {
@@ -54,20 +57,21 @@
 /* ── Content Type Selector Grid ──────────────────────────────────────────── */
 .typeGrid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 36px;
 }
 
-@media (max-width: 980px) {
-  .typeGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.typeGridAdmin {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
-@media (max-width: 640px) {
-  .typeGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.typeGridMember {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1360px) {
+  .typeGridAdmin {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -148,8 +152,8 @@
 .formCard {
   background: rgba(14, 14, 18, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
-  padding: 32px 36px;
+  border-radius: 10px;
+  padding: 36px clamp(28px, 3.5vw, 56px);
   box-shadow: 0 32px 80px -10px rgba(0, 0, 0, 0.8);
   backdrop-filter: blur(28px);
 }
@@ -555,7 +559,12 @@
 
 @media (max-width: 768px) {
   .page {
-    padding: 100px 16px 60px;
+    padding: 100px 20px 60px;
+  }
+
+  .typeGridAdmin,
+  .typeGridMember {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .formCard {
@@ -568,5 +577,22 @@
 
   .typeGrid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .typeCard {
+    padding: 12px;
+  }
+
+  .formSectionHeader {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
   }
 }

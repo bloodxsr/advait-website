@@ -421,11 +421,6 @@ export default function HallOfFlames() {
                         )}
                       </div>
                       <div className={styles.footerActions}>
-                        {entry.authorId && (
-                          <Link href={`/messages?with=${entry.authorId}`} className={styles.readLink}>
-                            Message
-                          </Link>
-                        )}
                         <Link href={`/hall-of-flames/${entry.slug}`} className={styles.readLink}>
                           <span>Read essay</span>
                           <span>→</span>
