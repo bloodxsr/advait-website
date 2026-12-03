@@ -555,8 +555,19 @@ export default function PublishStudioPage() {
       <div className={styles.container}>
         {/* ── 01. Studio Header ────────────────────────────────────────────── */}
         <header className={styles.headerBlock}>
-          <span className={styles.preHeading}>Publishing</span>
-          <h1 className={styles.mainHeading}>PUBLISH</h1>
+          <div>
+            <span className={styles.preHeading}>Advait / creator studio</span>
+            <h1 className={styles.mainHeading}>{isAdmin ? "Publishing console" : "Share your work"}</h1>
+            <p className={styles.subHeading}>
+              {isAdmin
+                ? "Publish official events, updates, and Social dispatches—or review-ready community work—from one workspace."
+                : "Submit your projects, essays, and useful resources. Your work goes to the team review queue before it is shared publicly."}
+            </p>
+          </div>
+          <div className={styles.roleStatus}>
+            <span className={styles.statusDot} />
+            <span>{isAdmin ? "Admin · direct publishing" : "Member · review workflow"}</span>
+          </div>
         </header>
 
         {/* ── 02. Content Type Selector Grid (Role-Filtered) ──────────────── */}
@@ -579,6 +590,7 @@ export default function PublishStudioPage() {
                 className={`${styles.typeCard} ${isActive ? styles.typeCardActive : ""}`}
               >
                 <div className={styles.typeTop}>
+                  <span className={styles.typeNum}>{t.num}</span>
                   <span className={styles.typeTag}>{t.tag}</span>
                 </div>
                 <div>

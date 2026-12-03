@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireRole } from "@/lib/auth";
-import { getAdminMemberTagRequests } from "@/lib/services/member-tag-requests";
+import { requireUser } from "@/lib/auth";
+import { getMemberTagRequestsForReviewer } from "@/lib/services/member-tag-requests";
 
 export async function GET() {
   try {
-    await requireRole("admin");
-    const requests = await getAdminMemberTagRequests();
-    return NextResponse.json({ requests });
+    const session = await requireUser();
+    const result = await getMemberTagRequestsForReviewer(session.userId);
+    return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Error && error.message === "UNAUTHORIZED") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

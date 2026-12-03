@@ -243,6 +243,23 @@ export const adminRoleAudit = pgTable(
   ]
 );
 
+export const adminPromotionCodes = pgTable(
+  "admin_promotion_codes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+    targetId: uuid("target_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+    codeHash: text("code_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("admin_promotion_codes_actor_target_idx").on(table.actorId, table.targetId),
+    index("admin_promotion_codes_expiry_idx").on(table.expiresAt),
+  ]
+);
+
 export const auditLogs = pgTable(
   "audit_logs",
   {

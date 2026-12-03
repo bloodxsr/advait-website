@@ -21,6 +21,27 @@ interface DivisionLeader {
   num: string;
 }
 
+interface TeamMember {
+  id: string;
+  name: string;
+  role: "user" | "admin";
+  year: string | null;
+  department: string | null;
+  bio: string | null;
+  avatarUrl: string | null;
+  memberTags: string[];
+  divisionSlug: string | null;
+  isDivisionLead: boolean;
+  isLeader: boolean;
+}
+
+interface TeamDivision {
+  id: string;
+  name: string;
+  slug: string;
+  desc: string;
+}
+
 const VP_AND_TECH_LEAD = [
   {
     id: "vice-president",
@@ -65,6 +86,7 @@ const DIVISION_DESCRIPTIONS: Record<string, { what: string; not: string }> = {
 
 const CLUB_LEADER = {
   id: "",
+  profileId: undefined as string | undefined,
   name: "Aditya B. Ray",
   isAdmin: true,
   initials: "AB",
@@ -188,8 +210,8 @@ function TeamAvatar({
 }
 
 export default function TeamPage() {
-  const [members, setMembers] = useState<any[]>([]);
-  const [divisionsList, setDivisionsList] = useState<any[]>([]);
+  const [members, setMembers] = useState<TeamMember[]>([]);
+  const [divisionsList, setDivisionsList] = useState<TeamDivision[]>([]);
 
   useEffect(() => {
     async function loadData() {
@@ -210,11 +232,14 @@ export default function TeamPage() {
     loadData();
   }, []);
 
-  // Leader from DB (or fallback to seeded admin)
-  const dbLeader = members.find((m) => m.isLeader || m.role === "admin");
+  // Leadership assignments are the source of truth. Legacy flags keep old data visible.
+  const dbLeader = members.find((m) => m.memberTags.includes("club-leader"))
+    ?? members.find((m) => m.isLeader)
+    ?? members.find((m) => m.role === "admin");
   const leaderObj = dbLeader
     ? {
         id: dbLeader.id,
+        profileId: dbLeader.id,
         name: dbLeader.name,
         initials: dbLeader.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase(),
         role: "Club Leader",
@@ -224,17 +249,36 @@ export default function TeamPage() {
         bio: dbLeader.bio || CLUB_LEADER.bio,
         quote: dbLeader.bio || CLUB_LEADER.quote,
         isAdmin: dbLeader.role === "admin",
-        image: dbLeader.avatarUrl || CLUB_LEADER.image,
+        image: dbLeader.avatarUrl || "",
         oversight: ["RED", "OPS", "EVED", "Creatives", "GameVeda"],
       }
     : CLUB_LEADER;
 
-  // Build division leaders: match real division lead from DB or division info
+  const executiveRoles = VP_AND_TECH_LEAD.map((placeholder) => {
+    const leadershipTag = placeholder.id === "vice-president" ? "vice-president" : "technical-lead";
+    const member = members.find((candidate) => candidate.memberTags.includes(leadershipTag));
+
+    return {
+      ...placeholder,
+      profileId: member?.id,
+      name: member?.name || placeholder.name,
+      initials: member
+        ? member.name.split(" ").map((word) => word[0]).join("").slice(0, 2).toUpperCase()
+        : placeholder.id === "vice-president" ? "VP" : "TL",
+      yearDept: member
+        ? `${member.year || "Advait"} · ${member.department || "Leadership"}`
+        : "Appointment pending",
+      desc: member?.bio || placeholder.desc,
+      quote: member?.bio || placeholder.quote,
+      image: member?.avatarUrl || "",
+    };
+  });
+
+  // Build division leaders: assignment tags are preferred, then legacy lead flags.
   const leadersList = divisionsList.length > 0
     ? divisionsList.map((div, i) => {
-        const leadUser = members.find(
-          (m) => m.divisionSlug === div.slug && m.isDivisionLead
-        );
+        const leadUser = members.find((m) => m.memberTags.includes(`lead-${div.slug.toLowerCase()}`))
+          ?? members.find((m) => m.divisionSlug === div.slug && m.isDivisionLead);
         return {
           id: div.id,
           profileId: leadUser?.id,
@@ -250,7 +294,7 @@ export default function TeamPage() {
           desc: div.desc,
           quote: leadUser?.bio || DIVISION_LEADERS[i % DIVISION_LEADERS.length]?.quote || "",
           deliverable: `${div.slug} project`,
-          image: leadUser?.avatarUrl || DIVISION_LEADERS[i % DIVISION_LEADERS.length]?.image,
+          image: leadUser?.avatarUrl || DIVISION_LEADERS[i % DIVISION_LEADERS.length]?.image || "",
         };
       })
     : DIVISION_LEADERS;
@@ -281,15 +325,15 @@ export default function TeamPage() {
           <div className={styles.headerSummaryRow}>
             <div className={styles.statsRoster}>
               <div className={styles.statBox}>
-                <span className={styles.statNum}>01</span>
+                <span className={styles.statNum}>{leaderObj.profileId ? "01" : "—"}</span>
                 <span className={styles.statLabel}>Club Leader</span>
               </div>
               <div className={styles.statBox}>
-                <span className={styles.statNum}>05</span>
+                <span className={styles.statNum}>{String(leadersList.filter((leader) => leader.profileId).length).padStart(2, "0")}</span>
                 <span className={styles.statLabel}>Division Leads</span>
               </div>
               <div className={styles.statBox}>
-                <span className={styles.statNum}>100+</span>
+                <span className={styles.statNum}>{members.length || "—"}</span>
                 <span className={styles.statLabel}>Active Contributors</span>
               </div>
             </div>
@@ -361,12 +405,16 @@ export default function TeamPage() {
                 <span className={styles.contactHint}>
                   Contact:
                 </span>
-                <a
-                  href="mailto:leader@advait.collective"
+                {leaderObj.profileId ? (
+                <Link
+                  href={`/profile/${leaderObj.profileId}`}
                   className={styles.contactBtn}
                 >
                   leader@advait.collective ↗
-                </a>
+                </Link>
+                ) : (
+                  <span className={styles.contactHint}>Appointment pending</span>
+                )}
               </div>
             </div>
           </div>
@@ -381,7 +429,7 @@ export default function TeamPage() {
             <span className={styles.sectionMeta}>Club support · Website and technology</span>
           </div>
           <div className={styles.divisionGrid}>
-            {VP_AND_TECH_LEAD.map((person, index) => (
+            {executiveRoles.map((person) => (
               <article key={person.id} className={styles.divisionCard}>
                 <div className={styles.cardTop}>
                   <span className={styles.roleTag}>{person.role}</span>
@@ -390,17 +438,22 @@ export default function TeamPage() {
                   <TeamAvatar
                     src={person.image}
                     alt={person.name}
-                    initials={index === 0 ? "VP" : "AR"}
+                    initials={person.initials}
                     className={styles.divisionAvatar}
                   />
                   <div className={styles.nameBlock}>
                     <h3 className={styles.divisionCardName}>{person.name}</h3>
-                    <span className={styles.divisionDept}>ADVAIT Leadership</span>
+                    <span className={styles.divisionDept}>{person.yearDept}</span>
                   </div>
                 </div>
                 <div className={styles.divisionDetails}>
                   <p className={styles.divisionDesc}>{person.desc}</p>
                   <blockquote className={styles.personQuote}>{person.quote}</blockquote>
+                  {person.profileId && (
+                    <Link href={`/profile/${person.profileId}`} className={styles.divisionLink}>
+                      <span>View profile</span><span>↗</span>
+                    </Link>
+                  )}
                 </div>
               </article>
             ))}

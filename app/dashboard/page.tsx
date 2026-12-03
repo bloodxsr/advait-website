@@ -52,6 +52,7 @@ export default function Dashboard() {
   const [activeTagFilter, setActiveTagFilter] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [canReviewDivisionWork, setCanReviewDivisionWork] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -62,6 +63,7 @@ export default function Dashboard() {
           const data = await res.json();
           const p = data.profile;
           if (p && isMounted) {
+            setCanReviewDivisionWork(Boolean(p.isLeader || p.memberTags?.some((tag: string) => tag.startsWith("lead-"))));
             setProfile((prev) => ({
               ...prev,
               name: p.name || prev.name,
@@ -295,6 +297,11 @@ export default function Dashboard() {
               <Link href="/hall-of-builders" className={styles.submitDispatchBtn}>
                 Submit PR Dispatch ↗
               </Link>
+              {canReviewDivisionWork && (
+                <Link href="/dashboard/review" className={styles.submitDispatchBtn}>
+                  Review division work →
+                </Link>
+              )}
             </div>
           </div>
         </section>

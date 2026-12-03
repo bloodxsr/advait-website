@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireRole } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { reviewMemberTagRequest } from "@/lib/services/member-tag-requests";
 import { reviewMemberTagRequestSchema } from "@/lib/validators/member-tag-requests";
 import { getClientIp } from "@/lib/client-ip";
@@ -12,7 +12,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const admin = await requireRole("admin");
+    const admin = await requireUser();
     const { id } = await params;
     if (!requestIdSchema.safeParse(id).success) {
       return NextResponse.json({ error: "Invalid request ID" }, { status: 400 });

@@ -29,6 +29,12 @@ interface MemberTagRequest {
   reviewedAt: string | null;
 }
 
+interface ReviewableTagRequest extends MemberTagRequest {
+  memberId: string;
+  memberName: string;
+  memberEmail: string;
+}
+
 export default function EditProfilePage() {
   const router = useRouter();
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -40,6 +46,9 @@ export default function EditProfilePage() {
   const [tagRequestLoading, setTagRequestLoading] = useState(false);
   const [tagRequestError, setTagRequestError] = useState("");
   const [tagRequestMessage, setTagRequestMessage] = useState("");
+  const [reviewQueue, setReviewQueue] = useState<ReviewableTagRequest[]>([]);
+  const [canReviewDepartmentTags, setCanReviewDepartmentTags] = useState(false);
+  const [reviewingRequestId, setReviewingRequestId] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState("");
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarError, setAvatarError] = useState("");
@@ -111,6 +120,36 @@ export default function EditProfilePage() {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    fetch("/api/admin/tag-requests")
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (data?.canReview) {
+          setCanReviewDepartmentTags(true);
+          setReviewQueue((data.requests || []).filter((request: ReviewableTagRequest) => request.status === "pending"));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleLeadReview = async (request: ReviewableTagRequest, decision: "approved" | "rejected") => {
+    setReviewingRequestId(request.id);
+    try {
+      const response = await fetch(`/api/admin/tag-requests/${request.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not review tag request");
+      setReviewQueue((current) => current.filter((item) => item.id !== request.id));
+    } catch (error) {
+      setTagRequestError(error instanceof Error ? error.message : "Could not review tag request");
+    } finally {
+      setReviewingRequestId(null);
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -708,6 +747,28 @@ export default function EditProfilePage() {
               )}
             </div>
           </section>
+
+          {canReviewDepartmentTags && (
+            <section className={styles.card}>
+              <h2 className={styles.sectionTitle}>Department tag inbox</h2>
+              <p className={styles.sectionDesc}>As a division lead, you can review requests for your own department only.</p>
+              {reviewQueue.length === 0 ? (
+                <p className={styles.tagRequestEmpty}>No department tag requests are waiting for review.</p>
+              ) : (
+                <div className={styles.leadReviewList}>
+                  {reviewQueue.map((request) => (
+                    <div key={request.id} className={styles.leadReviewItem}>
+                      <div><strong>{request.memberName}</strong><span>{request.memberEmail} · {getMemberTagLabel(request.tag)}</span></div>
+                      <div className={styles.leadReviewActions}>
+                        <button type="button" className={styles.leadRejectBtn} disabled={reviewingRequestId === request.id} onClick={() => handleLeadReview(request, "rejected")}>Reject</button>
+                        <button type="button" className={styles.leadApproveBtn} disabled={reviewingRequestId === request.id} onClick={() => handleLeadReview(request, "approved")}>Approve</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* ── SECTION 5: PROJECTS ────────────────────────────────────── */}
           <section className={styles.card}>

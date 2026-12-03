@@ -1,8 +1,9 @@
 import { db } from "@/lib/db";
-import { memberTagRequests, users, notifications, auditLogs } from "@/db/schema";
+import { memberTagRequests, users, divisions, notifications, auditLogs } from "@/db/schema";
 import { getUserDisplayName } from "@/lib/user-display";
 import {
   addApprovedMemberTag,
+  DEPARTMENT_MEMBER_TAGS,
   getMemberTagLabel,
   isMemberTag,
   type MemberTag,
@@ -45,6 +46,18 @@ export async function getAdminMemberTagRequests() {
     ...request,
     memberName: getUserDisplayName(request.memberName, request.memberRole),
   }));
+}
+
+export async function getMemberTagRequestsForReviewer(reviewerId: string) {
+  const [reviewer] = await db.select({ role: users.role, isDivisionLead: users.isDivisionLead, divisionId: users.divisionId }).from(users).where(eq(users.id, reviewerId)).limit(1);
+  if (!reviewer) throw new Error("UNAUTHORIZED");
+  if (reviewer.role === "admin") return { canReview: true, requests: await getAdminMemberTagRequests() };
+  if (!reviewer.isDivisionLead || !reviewer.divisionId) return { canReview: false, requests: [] };
+  const [division] = await db.select({ slug: divisions.slug }).from(divisions).where(eq(divisions.id, reviewer.divisionId)).limit(1);
+  const departmentTag = division ? `division-${division.slug.toLowerCase()}` : null;
+  if (!departmentTag || !DEPARTMENT_MEMBER_TAGS.includes(departmentTag as (typeof DEPARTMENT_MEMBER_TAGS)[number])) return { canReview: false, requests: [] };
+  const requests = await getAdminMemberTagRequests();
+  return { canReview: true, requests: requests.filter((request) => request.tag === departmentTag) };
 }
 
 export async function createMemberTagRequest(userId: string, tag: MemberTag) {
@@ -105,6 +118,8 @@ export async function reviewMemberTagRequest(
   requestIp?: string
 ) {
   return db.transaction(async (tx) => {
+    const [reviewer] = await tx.select({ role: users.role, isDivisionLead: users.isDivisionLead, divisionId: users.divisionId }).from(users).where(eq(users.id, adminId)).limit(1);
+    if (!reviewer) throw new Error("UNAUTHORIZED");
     const [requestRef] = await tx
       .select()
       .from(memberTagRequests)
@@ -136,6 +151,11 @@ export async function reviewMemberTagRequest(
     }
     if (!isMemberTag(request.tag)) {
       throw new Error("INVALID_MEMBER_TAG");
+    }
+    if (reviewer.role !== "admin") {
+      if (!reviewer.isDivisionLead || !reviewer.divisionId) throw new Error("FORBIDDEN");
+      const [division] = await tx.select({ slug: divisions.slug }).from(divisions).where(eq(divisions.id, reviewer.divisionId)).limit(1);
+      if (!division || request.tag !== `division-${division.slug.toLowerCase()}`) throw new Error("FORBIDDEN");
     }
     if (request.status !== "pending") {
       throw new Error("TAG_REQUEST_ALREADY_REVIEWED");

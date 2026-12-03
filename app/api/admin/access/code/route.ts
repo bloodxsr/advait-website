@@ -1,0 +1,34 @@
+import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { requireRole } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { users } from "@/db/schema";
+import { canManageAdminAccess } from "@/lib/admin-access";
+import { sendAdminPromotionCode } from "@/lib/admin-promotion-code";
+
+const requestSchema = z.object({ userId: z.string().uuid() });
+
+export async function POST(request: Request) {
+  try {
+    const session = await requireRole("admin");
+    const parsed = requestSchema.safeParse(await request.json());
+    if (!parsed.success) return NextResponse.json({ error: "Invalid promotion request." }, { status: 400 });
+    const [actorRows, targetRows] = await Promise.all([
+      db.select({ id: users.id, email: users.email, role: users.role, emailVerifiedAt: users.emailVerifiedAt }).from(users).where(eq(users.id, session.userId)).limit(1),
+      db.select({ id: users.id, name: users.name, role: users.role, emailVerifiedAt: users.emailVerifiedAt }).from(users).where(eq(users.id, parsed.data.userId)).limit(1),
+    ]);
+    const actor = actorRows[0];
+    const target = targetRows[0];
+    if (!actor || !canManageAdminAccess(actor, process.env.ADMIN_OWNER_EMAIL)) return NextResponse.json({ error: "Only the configured president can promote admins." }, { status: 403 });
+    if (!target || target.role !== "user" || !target.emailVerifiedAt) return NextResponse.json({ error: "Choose a verified member who is not already an admin." }, { status: 409 });
+    await sendAdminPromotionCode(actor.id, actor.email, target.id, target.name);
+    return NextResponse.json({ sentTo: actor.email });
+  } catch (error) {
+    if (error instanceof Error && error.message === "UNAUTHORIZED") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (error instanceof Error && error.message === "FORBIDDEN") return NextResponse.json({ error: "Admin privileges required" }, { status: 403 });
+    if (error instanceof Error && error.message === "SMTP_CONFIGURATION_MISSING") return NextResponse.json({ error: "Promotion codes need SMTP email configuration." }, { status: 503 });
+    console.error("Admin promotion code error:", error);
+    return NextResponse.json({ error: "Could not send a promotion code." }, { status: 500 });
+  }
+}

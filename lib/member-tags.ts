@@ -37,8 +37,29 @@ const LEGACY_MEMBER_TAG_LABELS = {
   "community-builder": "Community Builder",
 } as const;
 
+export const LEADERSHIP_TAG_OPTIONS = [
+  { value: "lead-red", label: "RED Lead", divisionSlug: "RED" },
+  { value: "lead-ops", label: "OPS Lead", divisionSlug: "OPS" },
+  { value: "lead-eved", label: "EVED Lead", divisionSlug: "EVED" },
+  { value: "lead-creatives", label: "Creatives Lead", divisionSlug: "Creatives" },
+  { value: "lead-gameveda", label: "GameVeda Lead", divisionSlug: "GameVeda" },
+  { value: "vice-president", label: "Vice President" },
+  { value: "technical-lead", label: "Technical Lead" },
+  { value: "club-leader", label: "Club Leader" },
+] as const;
+
+export type LeadershipTag = (typeof LEADERSHIP_TAG_OPTIONS)[number]["value"];
+
+// These are intentionally not self-service assignments in the member admin UI.
+// Technical Lead and Club Leader stay displayable for existing records, but are
+// reserved for the deployment owner to manage directly.
+export const ASSIGNABLE_LEADERSHIP_TAG_OPTIONS = LEADERSHIP_TAG_OPTIONS.filter(
+  (option) => option.value !== "technical-lead" && option.value !== "club-leader"
+);
+export type AssignableLeadershipTag = (typeof ASSIGNABLE_LEADERSHIP_TAG_OPTIONS)[number]["value"];
+
 type RequestableMemberTag = (typeof MEMBER_TAG_OPTIONS)[number]["value"];
-export type MemberTag = RequestableMemberTag | keyof typeof LEGACY_MEMBER_TAG_LABELS;
+export type MemberTag = RequestableMemberTag | keyof typeof LEGACY_MEMBER_TAG_LABELS | LeadershipTag;
 
 export const MEMBERSHIP_TAGS = {
   nonAdvait: "non-advait-member",
@@ -89,6 +110,8 @@ export const MEMBER_TAG_VALUES = MEMBER_TAG_OPTIONS.map(
 export function getMemberTagLabel(value: string) {
   const activeLabel = MEMBER_TAG_OPTIONS.find((option) => option.value === value)?.label;
   if (activeLabel) return activeLabel;
+  const leadershipLabel = LEADERSHIP_TAG_OPTIONS.find((option) => option.value === value)?.label;
+  if (leadershipLabel) return leadershipLabel;
   if (Object.prototype.hasOwnProperty.call(LEGACY_MEMBER_TAG_LABELS, value)) {
     return LEGACY_MEMBER_TAG_LABELS[value as keyof typeof LEGACY_MEMBER_TAG_LABELS];
   }
@@ -98,6 +121,7 @@ export function getMemberTagLabel(value: string) {
 export function isMemberTag(value: string): value is MemberTag {
   return (
     MEMBER_TAG_OPTIONS.some((option) => option.value === value) ||
+    LEADERSHIP_TAG_OPTIONS.some((option) => option.value === value) ||
     Object.prototype.hasOwnProperty.call(LEGACY_MEMBER_TAG_LABELS, value)
   );
 }

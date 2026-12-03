@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getMemberTagLabel } from "@/lib/member-tags";
+import { ASSIGNABLE_LEADERSHIP_TAG_OPTIONS, getMemberTagLabel, type AssignableLeadershipTag } from "@/lib/member-tags";
 import styles from "./admin.module.css";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -384,6 +384,29 @@ export default function AdminPage() {
 
     if (!window.confirm(confirmation)) return;
 
+    let confirmationCode: string | undefined;
+    if (nextRole === "admin") {
+      setAdminRoleActionLoading(member.id);
+      setAdminAccessError("");
+      try {
+        const codeResponse = await fetch("/api/admin/access/code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: member.id }),
+        });
+        const codeData = await codeResponse.json();
+        if (!codeResponse.ok) throw new Error(codeData.error || "Could not send the confirmation code.");
+        const enteredCode = window.prompt(`A six-digit confirmation code was emailed to ${codeData.sentTo}. Enter it to promote ${member.name}.`);
+        if (enteredCode === null) return;
+        confirmationCode = enteredCode.trim();
+      } catch (error) {
+        setAdminAccessError(error instanceof Error ? error.message : "Could not send the confirmation code.");
+        return;
+      } finally {
+        setAdminRoleActionLoading(null);
+      }
+    }
+
     setAdminRoleActionLoading(member.id);
     setAdminAccessError("");
     setAdminAccessMessage("");
@@ -392,7 +415,7 @@ export default function AdminPage() {
       const response = await fetch("/api/admin/access", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: member.id, role: nextRole }),
+        body: JSON.stringify({ userId: member.id, role: nextRole, confirmationCode }),
       });
       const data = await response.json();
 
@@ -416,6 +439,26 @@ export default function AdminPage() {
       setAdminAccessError(
         error instanceof Error ? error.message : "Could not update admin access."
       );
+    } finally {
+      setAdminRoleActionLoading(null);
+    }
+  };
+
+  const handleLeadershipChange = async (member: MemberRecord, tag: AssignableLeadershipTag) => {
+    const assigned = !member.memberTags.includes(tag);
+    if (!window.confirm(`${assigned ? "Assign" : "Remove"} ${getMemberTagLabel(tag)} ${assigned ? "to" : "from"} ${member.name}?`)) return;
+    setAdminRoleActionLoading(member.id);
+    try {
+      const response = await fetch("/api/admin/leadership", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: member.id, tag, assigned }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not update leadership assignment.");
+      setMembersList((current) => current.map((item) => item.id === member.id ? { ...item, ...data.user } : item));
+    } catch (error) {
+      setAdminAccessError(error instanceof Error ? error.message : "Could not update leadership assignment.");
     } finally {
       setAdminRoleActionLoading(null);
     }
@@ -1649,6 +1692,26 @@ export default function AdminPage() {
                                   ? "Revoke admin"
                                   : "Promote to admin"}
                             </button>
+                          )}
+                          {canManageAdminAccess && member.id !== adminAccessUserId && (
+                            <select
+                              aria-label={`Change leadership assignment for ${member.name}`}
+                              defaultValue=""
+                              disabled={adminRoleActionLoading === member.id}
+                              className={styles.leadershipSelect}
+                              onChange={(event) => {
+                                const tag = event.currentTarget.value as AssignableLeadershipTag;
+                                event.currentTarget.value = "";
+                                if (tag) void handleLeadershipChange(member, tag);
+                              }}
+                            >
+                              <option value="">Leadership role…</option>
+                              {ASSIGNABLE_LEADERSHIP_TAG_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {member.memberTags.includes(option.value) ? `Remove ${option.label}` : `Assign ${option.label}`}
+                                </option>
+                              ))}
+                            </select>
                           )}
                         </div>
                       </td>

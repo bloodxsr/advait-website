@@ -7,10 +7,12 @@ import { requireRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getClientIp } from "@/lib/client-ip";
 import { auditLogs } from "@/db/schema";
+import { consumeAdminPromotionCode } from "@/lib/admin-promotion-code";
 
 const roleChangeSchema = z.object({
   userId: z.string().uuid(),
   role: z.enum(["user", "admin"]),
+  confirmationCode: z.string().regex(/^\d{6}$/).optional(),
 });
 
 async function getAccessContext() {
@@ -62,6 +64,9 @@ function accessErrorResponse(error: unknown, operation: string) {
   }
   if (message === "INVALID_ROLE_CHANGE") {
     return NextResponse.json({ error: "This admin role change is not allowed." }, { status: 409 });
+  }
+  if (message === "PROMOTION_CODE_REQUIRED" || message === "PROMOTION_CODE_INVALID") {
+    return NextResponse.json({ error: "Enter a valid, unexpired promotion code from your email." }, { status: 403 });
   }
 
   console.error(`${operation} error:`, error);
@@ -126,6 +131,12 @@ export async function PATCH(request: Request) {
     const ownerEmail = normalizeAdminOwnerEmail(process.env.ADMIN_OWNER_EMAIL);
     if (!ownerEmail) {
       throw new Error("OWNER_NOT_CONFIGURED");
+    }
+
+    if (role === "admin") {
+      if (!parsed.data.confirmationCode) throw new Error("PROMOTION_CODE_REQUIRED");
+      const validCode = await consumeAdminPromotionCode(context.user.id, userId, parsed.data.confirmationCode);
+      if (!validCode) throw new Error("PROMOTION_CODE_INVALID");
     }
 
     const result = await db.transaction(async (tx) => {
