@@ -165,12 +165,25 @@ export default function AdminPage() {
   const [membersList, setMembersList] = useState<MemberRecord[]>([]);
   const [adminAccessEvents, setAdminAccessEvents] = useState<AdminRoleAuditEvent[]>([]);
   const [adminAccessUserId, setAdminAccessUserId] = useState("");
+  const [adminAccessUserName, setAdminAccessUserName] = useState("");
+  const [adminAccessUserEmail, setAdminAccessUserEmail] = useState("");
   const [canManageAdminAccess, setCanManageAdminAccess] = useState(false);
   const [adminOwnerConfigured, setAdminOwnerConfigured] = useState(false);
   const [adminAccessLoaded, setAdminAccessLoaded] = useState(false);
   const [adminAccessError, setAdminAccessError] = useState("");
   const [adminAccessMessage, setAdminAccessMessage] = useState("");
   const [adminRoleActionLoading, setAdminRoleActionLoading] = useState<string | null>(null);
+  const [roleOtpModal, setRoleOtpModal] = useState<{
+    member: MemberRecord;
+    nextRole: "user" | "admin";
+    action: "promote" | "revoke";
+    step: "confirm" | "verify";
+    otpCode: string;
+    sentTo: string;
+    sending: boolean;
+    submitting: boolean;
+    error: string;
+  } | null>(null);
   const [tagRequests, setTagRequests] = useState<TagRequestRecord[]>([]);
   const [tagRequestError, setTagRequestError] = useState("");
 
@@ -207,6 +220,8 @@ export default function AdminPage() {
           if (isMounted) {
             setIsAuthorized(true);
             setIsLeadViewer(false);
+            setAdminAccessUserName(data.user.name || "");
+            setAdminAccessUserEmail(data.user.email || "");
             setAuthChecked(true);
           }
         } else {
@@ -359,6 +374,8 @@ export default function AdminPage() {
       if (accessRes.ok) {
         const accessData = await accessRes.json();
         setAdminAccessUserId(accessData.currentUserId || "");
+        if (accessData.currentUserName) setAdminAccessUserName(accessData.currentUserName);
+        if (accessData.currentUserEmail) setAdminAccessUserEmail(accessData.currentUserEmail);
         setCanManageAdminAccess(Boolean(accessData.canManageAdminAccess));
         setAdminOwnerConfigured(Boolean(accessData.ownerConfigured));
         setAdminAccessEvents(accessData.auditEvents || []);
@@ -379,43 +396,75 @@ export default function AdminPage() {
     }
   };
 
-  const handleAdminRoleChange = async (member: MemberRecord) => {
+  const handleAdminRoleChange = (member: MemberRecord) => {
     const nextRole = member.role === "admin" ? "user" : "admin";
     const action = nextRole === "admin" ? "promote" : "revoke";
-    const confirmation =
-      nextRole === "admin"
-        ? `Promote ${member.name} (${member.email}) to admin? They will have access to all admin features.`
-        : `Revoke admin access for ${member.name} (${member.email})?`;
+    setAdminAccessError("");
+    setAdminAccessMessage("");
+    setRoleOtpModal({
+      member,
+      nextRole,
+      action,
+      step: "confirm",
+      otpCode: "",
+      sentTo: adminAccessUserEmail,
+      sending: false,
+      submitting: false,
+      error: "",
+    });
+  };
 
-    if (!window.confirm(confirmation)) return;
+  const handleRequestRoleOtp = async () => {
+    if (!roleOtpModal) return;
+    const { member, action } = roleOtpModal;
+    setRoleOtpModal((current) => (current ? { ...current, sending: true, error: "" } : null));
+    setAdminRoleActionLoading(member.id);
 
-    let confirmationCode: string | undefined;
-    if (nextRole === "admin") {
-      setAdminRoleActionLoading(member.id);
-      setAdminAccessError("");
-      try {
-        const codeResponse = await fetch("/api/admin/access/code", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId: member.id }),
-        });
-        const codeData = await codeResponse.json();
-        if (!codeResponse.ok) throw new Error(codeData.error || "Could not send the confirmation code.");
-        const enteredCode = window.prompt(`A six-digit confirmation code was emailed to ${codeData.sentTo}. Enter it to promote ${member.name}.`);
-        if (enteredCode === null) return;
-        confirmationCode = enteredCode.trim();
-        if (!/^\d{6}$/.test(confirmationCode)) {
-          setAdminAccessError("Enter the 6-digit confirmation code sent to your email.");
-          return;
-        }
-      } catch (error) {
-        setAdminAccessError(error instanceof Error ? error.message : "Could not send the confirmation code.");
-        return;
-      } finally {
-        setAdminRoleActionLoading(null);
+    try {
+      const codeResponse = await fetch("/api/admin/access/code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: member.id, action }),
+      });
+      const codeData = await codeResponse.json();
+      if (!codeResponse.ok) {
+        throw new Error(codeData.error || "Could not send the verification OTP.");
       }
+
+      setRoleOtpModal((current) =>
+        current
+          ? {
+              ...current,
+              step: "verify",
+              sentTo: codeData.sentTo || current.sentTo,
+              sending: false,
+              otpCode: "",
+              error: "",
+            }
+          : null
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not send the verification OTP.";
+      setRoleOtpModal((current) => (current ? { ...current, sending: false, error: message } : null));
+    } finally {
+      setAdminRoleActionLoading(null);
+    }
+  };
+
+  const handleConfirmRoleOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!roleOtpModal) return;
+    const { member, nextRole, action, otpCode } = roleOtpModal;
+    const confirmationCode = otpCode.trim();
+
+    if (!/^\d{6}$/.test(confirmationCode)) {
+      setRoleOtpModal((current) =>
+        current ? { ...current, error: "Enter the 6-digit verification code sent to your email." } : null
+      );
+      return;
     }
 
+    setRoleOtpModal((current) => (current ? { ...current, submitting: true, error: "" } : null));
     setAdminRoleActionLoading(member.id);
     setAdminAccessError("");
     setAdminAccessMessage("");
@@ -429,7 +478,7 @@ export default function AdminPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || `Failed to ${action.toLowerCase()} admin access.`);
+        throw new Error(data.error || `Failed to ${action} admin access.`);
       }
 
       setMembersList((current) =>
@@ -443,11 +492,11 @@ export default function AdminPage() {
           ? `${member.name} now has admin access.`
           : `Admin access was revoked for ${member.name}.`
       );
+      setRoleOtpModal(null);
     } catch (error) {
       console.error("Admin role update error:", error);
-      setAdminAccessError(
-        error instanceof Error ? error.message : "Could not update admin access."
-      );
+      const message = error instanceof Error ? error.message : "Could not update admin access.";
+      setRoleOtpModal((current) => (current ? { ...current, submitting: false, error: message } : null));
     } finally {
       setAdminRoleActionLoading(null);
     }
@@ -472,6 +521,19 @@ export default function AdminPage() {
       setAdminRoleActionLoading(null);
     }
   };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (roleOtpModal && !roleOtpModal.sending && !roleOtpModal.submitting) {
+        setRoleOtpModal(null);
+      } else if (karmaTarget && !karmaSubmitting) {
+        setKarmaTarget(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [roleOtpModal, karmaTarget, karmaSubmitting]);
 
   useEffect(() => {
     if (isAuthorized) {
@@ -1808,6 +1870,198 @@ export default function AdminPage() {
                   {karmaSubmitting ? "Issuing Transaction..." : `Issue +${karmaPoints} Points to Member`}
                 </button>
               </form>
+            </div>
+          </div>
+        )}
+        {/* ── 17. MODAL: Admin Access Role Change + OTP Verification ──────── */}
+        {roleOtpModal && (
+          <div
+            className={styles.modalOverlay}
+            onClick={() => {
+              if (!roleOtpModal.sending && !roleOtpModal.submitting) {
+                setRoleOtpModal(null);
+              }
+            }}
+          >
+            <div
+              className={`${styles.modalCard} ${styles.otpModalCard}`}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="role-otp-modal-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className={styles.modalHeader}>
+                <div>
+                  <span
+                    className={
+                      roleOtpModal.action === "promote"
+                        ? styles.otpOpBadgePromote
+                        : styles.otpOpBadgeRevoke
+                    }
+                  >
+                    {roleOtpModal.action === "promote"
+                      ? "Access Escalation // OTP Required"
+                      : "Access Revocation // OTP Required"}
+                  </span>
+                  <h3 id="role-otp-modal-title" className={styles.modalTitle}>
+                    {roleOtpModal.action === "promote"
+                      ? "Authorize Admin Promotion"
+                      : "Authorize Admin Revocation"}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  disabled={roleOtpModal.sending || roleOtpModal.submitting}
+                  onClick={() => setRoleOtpModal(null)}
+                  className={styles.modalCloseBtn}
+                >
+                  Close
+                </button>
+              </div>
+
+              <div className={styles.otpDossier}>
+                <div className={styles.otpDossierRow}>
+                  <span className={styles.otpDossierKey}>Invoked By</span>
+                  <div className={styles.otpDossierValue}>
+                    <strong>{adminAccessUserName || "Configured Owner"}</strong>
+                    {adminAccessUserEmail && (
+                      <span className={styles.otpDossierSub}>{adminAccessUserEmail}</span>
+                    )}
+                  </div>
+                </div>
+                <div className={styles.otpDossierRow}>
+                  <span className={styles.otpDossierKey}>Action</span>
+                  <div className={styles.otpDossierValue}>
+                    <strong>
+                      {roleOtpModal.action === "promote"
+                        ? "Promote Member to Admin (user -> admin)"
+                        : "Revoke Admin Access (admin -> user)"}
+                    </strong>
+                    <span className={styles.otpDossierSub}>
+                      {roleOtpModal.action === "promote"
+                        ? "Grants full platform approval, content, and moderation privileges."
+                        : "Removes admin privileges immediately and invalidates active sessions."}
+                    </span>
+                  </div>
+                </div>
+                <div className={styles.otpDossierRow}>
+                  <span className={styles.otpDossierKey}>Target Member</span>
+                  <div className={styles.otpDossierValue}>
+                    <strong>{roleOtpModal.member.name}</strong>
+                    <span className={styles.otpDossierSub}>{roleOtpModal.member.email}</span>
+                  </div>
+                </div>
+              </div>
+
+              {roleOtpModal.error && (
+                <p className={styles.otpErrorBanner} role="alert">
+                  {roleOtpModal.error}
+                </p>
+              )}
+
+              {roleOtpModal.step === "confirm" ? (
+                <>
+                  <p className={styles.otpNoticeBanner}>
+                    A 6-digit verification OTP will be sent to{" "}
+                    <strong>{roleOtpModal.sentTo || adminAccessUserEmail || "your email"}</strong> to
+                    authorize this change.
+                  </p>
+                  <div className={styles.otpActionsRow}>
+                    <button
+                      type="button"
+                      disabled={roleOtpModal.sending}
+                      onClick={() => setRoleOtpModal(null)}
+                      className={styles.otpSecondaryBtn}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={roleOtpModal.sending}
+                      onClick={handleRequestRoleOtp}
+                      className={`${styles.modalSubmitBtn} ${
+                        roleOtpModal.action === "revoke" ? styles.otpRevokeSubmitBtn : ""
+                      }`}
+                      style={{ padding: "10px 16px" }}
+                    >
+                      {roleOtpModal.sending ? "Sending OTP..." : "Send 6-Digit OTP"}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <form
+                  onSubmit={handleConfirmRoleOtp}
+                  style={{ display: "flex", flexDirection: "column", gap: "14px" }}
+                >
+                  <p className={styles.otpNoticeBanner}>
+                    Verification OTP sent to <strong>{roleOtpModal.sentTo}</strong>. Enter the
+                    6-digit code below to complete this request.
+                  </p>
+
+                  <div className={styles.formGroup}>
+                    <label htmlFor="admin-role-otp-input" className={styles.formLabel}>
+                      6-Digit Verification OTP
+                    </label>
+                    <input
+                      id="admin-role-otp-input"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      autoFocus
+                      maxLength={6}
+                      placeholder="000000"
+                      value={roleOtpModal.otpCode}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
+                        setRoleOtpModal((current) =>
+                          current ? { ...current, otpCode: digits, error: "" } : null
+                        );
+                      }}
+                      className={styles.otpCodeInput}
+                    />
+                    <div className={styles.otpResendRow}>
+                      <span className={styles.otpResendHint}>Code expires in 10 minutes.</span>
+                      <button
+                        type="button"
+                        disabled={roleOtpModal.sending || roleOtpModal.submitting}
+                        onClick={handleRequestRoleOtp}
+                        className={styles.otpResendBtn}
+                      >
+                        {roleOtpModal.sending ? "Resending..." : "Resend OTP"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className={styles.otpActionsRow}>
+                    <button
+                      type="button"
+                      disabled={roleOtpModal.sending || roleOtpModal.submitting}
+                      onClick={() => setRoleOtpModal(null)}
+                      className={styles.otpSecondaryBtn}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={
+                        roleOtpModal.sending ||
+                        roleOtpModal.submitting ||
+                        roleOtpModal.otpCode.length !== 6
+                      }
+                      className={`${styles.modalSubmitBtn} ${
+                        roleOtpModal.action === "revoke" ? styles.otpRevokeSubmitBtn : ""
+                      }`}
+                      style={{ padding: "10px 18px" }}
+                    >
+                      {roleOtpModal.submitting
+                        ? "Verifying..."
+                        : roleOtpModal.action === "promote"
+                        ? "Verify OTP & Promote"
+                        : "Verify OTP & Revoke"}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
         )}

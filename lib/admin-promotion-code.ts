@@ -22,18 +22,31 @@ function getMailTransport() {
   return { from, transporter: nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass: password } }) };
 }
 
-export async function sendAdminPromotionCode(actorId: string, actorEmail: string, targetId: string, targetName: string) {
+export type AdminAccessOtpAction = "promote" | "revoke";
+
+export async function sendAdminPromotionCode(
+  actorId: string,
+  actorEmail: string,
+  targetId: string,
+  targetName: string,
+  targetEmail?: string,
+  action: AdminAccessOtpAction = "promote"
+) {
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   await db.transaction(async (tx) => {
     await tx.delete(adminPromotionCodes).where(and(eq(adminPromotionCodes.actorId, actorId), eq(adminPromotionCodes.targetId, targetId)));
     await tx.insert(adminPromotionCodes).values({ actorId, targetId, codeHash: hashCode(code), expiresAt: new Date(Date.now() + CODE_TTL_MS) });
   });
   const { from, transporter } = getMailTransport();
+  const targetLabel = targetEmail ? `${targetName} (${targetEmail})` : targetName;
+  const actionLabel = action === "revoke"
+    ? `Revoke Advait administrator access from ${targetLabel}`
+    : `Promote ${targetLabel} to an Advait administrator`;
   await transporter.sendMail({
     from,
     to: actorEmail,
-    subject: "Confirm Advait admin promotion",
-    text: `Use this code to promote ${targetName} to an Advait administrator: ${code}\n\nIt expires in 10 minutes. Do not share this code.`,
+    subject: action === "revoke" ? "Confirm Advait admin revocation" : "Confirm Advait admin promotion",
+    text: `Invoked by: ${actorEmail}\nAction: ${actionLabel}\n\nVerification OTP: ${code}\n\nIt expires in 10 minutes. Do not share this code.`,
   });
 }
 

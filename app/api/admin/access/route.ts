@@ -20,6 +20,7 @@ async function getAccessContext() {
   const [user] = await db
     .select({
       id: users.id,
+      name: users.name,
       email: users.email,
       role: users.role,
       emailVerifiedAt: users.emailVerifiedAt,
@@ -66,7 +67,7 @@ function accessErrorResponse(error: unknown, operation: string) {
     return NextResponse.json({ error: "This admin role change is not allowed." }, { status: 409 });
   }
   if (message === "PROMOTION_CODE_REQUIRED" || message === "PROMOTION_CODE_INVALID") {
-    return NextResponse.json({ error: "Enter a valid, unexpired promotion code from your email." }, { status: 403 });
+    return NextResponse.json({ error: "Enter a valid, unexpired 6-digit verification code from your email." }, { status: 403 });
   }
 
   console.error(`${operation} error:`, error);
@@ -93,6 +94,8 @@ export async function GET() {
 
     return NextResponse.json({
       currentUserId: context.user.id,
+      currentUserName: context.user.name,
+      currentUserEmail: context.user.email,
       ownerConfigured: context.ownerConfigured,
       canManageAdminAccess: context.canManage,
       auditEvents,
@@ -133,11 +136,9 @@ export async function PATCH(request: Request) {
       throw new Error("OWNER_NOT_CONFIGURED");
     }
 
-    if (role === "admin") {
-      if (!parsed.data.confirmationCode) throw new Error("PROMOTION_CODE_REQUIRED");
-      const validCode = await consumeAdminPromotionCode(context.user.id, userId, parsed.data.confirmationCode);
-      if (!validCode) throw new Error("PROMOTION_CODE_INVALID");
-    }
+    if (!parsed.data.confirmationCode) throw new Error("PROMOTION_CODE_REQUIRED");
+    const validCode = await consumeAdminPromotionCode(context.user.id, userId, parsed.data.confirmationCode);
+    if (!validCode) throw new Error("PROMOTION_CODE_INVALID");
 
     const result = await db.transaction(async (tx) => {
       const [actor] = await tx
