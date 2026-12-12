@@ -30,6 +30,7 @@ import {
   getAdminRoleChangeError,
   normalizeAdminOwnerEmail,
 } from "@/lib/admin-access";
+import { hasDivisionReviewAccess } from "@/lib/approval-access";
 
 describe("backend contracts", () => {
   it("bounds and normalizes pagination inputs", () => {
@@ -322,5 +323,23 @@ describe("backend contracts", () => {
     expect(isSocialChannelVisible("youtube", "YouTube Channel")).toBe(false);
     expect(isSocialChannelVisible("newsletter", "Research Newsletter")).toBe(false);
     expect(isSocialChannelVisible("github", "GitHub Organization")).toBe(true);
+  });
+
+  it("lets admins review across all divisions regardless of lead tags", () => {
+    expect(
+      hasDivisionReviewAccess({ role: "admin", memberTags: ["lead-red"] }, "OPS")
+    ).toBe(true);
+    expect(
+      hasDivisionReviewAccess({ role: "admin", memberTags: ["lead-red"] }, null)
+    ).toBe(true);
+    expect(
+      hasDivisionReviewAccess({ role: "user", memberTags: ["lead-red"] }, "RED")
+    ).toBe(true);
+    expect(
+      hasDivisionReviewAccess({ role: "user", memberTags: ["lead-red"] }, "OPS")
+    ).toBe(false);
+    expect(
+      hasDivisionReviewAccess({ role: "user", memberTags: ["lead-red"] }, null)
+    ).toBe(false);
   });
 });

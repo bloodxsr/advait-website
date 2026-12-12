@@ -1,9 +1,19 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { divisions, posts, projects, resources, users } from "@/db/schema";
-import { canManageAdminAccess } from "@/lib/admin-access";
 
 type ApprovalType = "projects" | "posts" | "resources";
+
+export function hasDivisionReviewAccess(
+  reviewer: { role: string; memberTags: string[] },
+  divisionSlug: string | null
+): boolean {
+  if (reviewer.role === "admin") return true;
+  return Boolean(
+    divisionSlug &&
+    reviewer.memberTags.includes(`lead-${divisionSlug.toLowerCase()}`)
+  );
+}
 
 export async function getIndependentPublishingAccess(userId: string) {
   const [user] = await db
@@ -22,12 +32,12 @@ export async function getIndependentPublishingAccess(userId: string) {
 
 export async function canReviewApproval(userId: string, type: ApprovalType, itemId: string) {
   const [reviewer] = await db
-    .select({ email: users.email, role: users.role, emailVerifiedAt: users.emailVerifiedAt, memberTags: users.memberTags })
+    .select({ role: users.role, memberTags: users.memberTags })
     .from(users).where(eq(users.id, userId)).limit(1);
   if (!reviewer) return false;
 
-  // The configured president has the final override; ordinary admins do not.
-  if (canManageAdminAccess(reviewer, process.env.ADMIN_OWNER_EMAIL)) return true;
+  // Admin privileges outrank every division or member tag.
+  if (reviewer.role === "admin") return true;
 
   let divisionSlug: string | null = null;
   if (type === "projects") {
@@ -41,5 +51,5 @@ export async function canReviewApproval(userId: string, type: ApprovalType, item
     divisionSlug = item?.divisionSlug ?? null;
   }
 
-  return Boolean(divisionSlug && reviewer.memberTags.includes(`lead-${divisionSlug.toLowerCase()}`));
+  return hasDivisionReviewAccess(reviewer, divisionSlug);
 }

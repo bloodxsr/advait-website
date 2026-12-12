@@ -751,7 +751,11 @@ export default function EditProfilePage() {
           {canReviewDepartmentTags && (
             <section className={styles.card}>
               <h2 className={styles.sectionTitle}>Department tag inbox</h2>
-              <p className={styles.sectionDesc}>As a division lead, you can review requests for your own department only.</p>
+              <p className={styles.sectionDesc}>
+                {profile.role === "admin"
+                  ? "As an admin, you can review department tag requests across every division."
+                  : "As a division lead, you can review requests for your own department only."}
+              </p>
               {reviewQueue.length === 0 ? (
                 <p className={styles.tagRequestEmpty}>No department tag requests are waiting for review.</p>
               ) : (

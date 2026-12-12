@@ -301,11 +301,15 @@ export default function Dashboard() {
               <Link href="/hall-of-builders" className={styles.submitDispatchBtn}>
                 Submit PR Dispatch ↗
               </Link>
-              {isDivisionLead && (
+              {profile.role === "admin" ? (
+                <Link href="/admin" className={styles.submitDispatchBtn}>
+                  Admin Portal →
+                </Link>
+              ) : isDivisionLead ? (
                 <Link href="/admin" className={styles.submitDispatchBtn}>
                   Division Portal →
                 </Link>
-              )}
+              ) : null}
             </div>
           </div>
         </section>

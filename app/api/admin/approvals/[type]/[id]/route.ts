@@ -28,7 +28,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid approval type." }, { status: 400 });
     }
     if (!await canReviewApproval(reviewer.userId, type, id)) {
-      return NextResponse.json({ error: "Only the lead for this division, or the president, can review this item." }, { status: 403 });
+      return NextResponse.json({ error: "Only an admin or the lead for this division can review this item." }, { status: 403 });
     }
 
     let updatedItem: any = null;
