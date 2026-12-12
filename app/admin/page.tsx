@@ -404,6 +404,10 @@ export default function AdminPage() {
         const enteredCode = window.prompt(`A six-digit confirmation code was emailed to ${codeData.sentTo}. Enter it to promote ${member.name}.`);
         if (enteredCode === null) return;
         confirmationCode = enteredCode.trim();
+        if (!/^\d{6}$/.test(confirmationCode)) {
+          setAdminAccessError("Enter the 6-digit confirmation code sent to your email.");
+          return;
+        }
       } catch (error) {
         setAdminAccessError(error instanceof Error ? error.message : "Could not send the confirmation code.");
         return;

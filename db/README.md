@@ -33,7 +33,9 @@ in.
 `0007_admin_role_management.sql` adds owner-controlled admin promotion and
 revocation audit records. `0008_session_audit_and_message_blocks.sql` adds
 session-version revocation, an append-only application audit log, and member
-message blocks. Apply all migrations before deploying code that uses them.
+message blocks. `0009_admin_promotion_codes.sql` adds short-lived emailed
+confirmation codes for admin promotions. Apply all migrations before deploying
+code that uses them.
 
 Review any future public Data API requirement before adding a policy. Do not
 grant broad `anon` or `authenticated` access as a shortcut.
