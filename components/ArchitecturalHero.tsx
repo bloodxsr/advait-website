@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { GLYPH_PATHS, GLYPH_VIEWBOX } from "./AdvaitGlyphs";
+import { GLYPH_CHARS, GLYPH_VIEWBOX } from "./AdvaitGlyphs";
 import styles from "./ArchitecturalHero.module.css";
 
 // 6 glyphs ordered so that downward motion reveals them as: A -> D -> V -> A -> I -> T
@@ -56,12 +56,19 @@ export function ArchitecturalHero() {
                         <stop offset="100%" stopColor="#18072e" stopOpacity="0.90" />
                       </linearGradient>
                     </defs>
-                    <path
-                      d={GLYPH_PATHS[item.glyph]}
+                    <text
+                      x="50%"
+                      y="88"
+                      textAnchor="middle"
+                      fontSize="112"
+                      fontWeight="700"
+                      style={{ fontFamily: "var(--font-chakra), 'Chakra Petch', sans-serif" }}
                       fill={`url(#${fillId})`}
                       stroke="rgba(192, 132, 252, 0.3)"
                       strokeWidth="0.6"
-                    />
+                    >
+                      {GLYPH_CHARS[item.glyph]}
+                    </text>
                   </svg>
                 </div>
               );
@@ -99,12 +106,19 @@ export function ArchitecturalHero() {
                         <stop offset="100%" stopColor="#18072e" stopOpacity="0.90" />
                       </linearGradient>
                     </defs>
-                    <path
-                      d={GLYPH_PATHS[item.glyph]}
+                    <text
+                      x="50%"
+                      y="88"
+                      textAnchor="middle"
+                      fontSize="112"
+                      fontWeight="700"
+                      style={{ fontFamily: "var(--font-chakra), 'Chakra Petch', sans-serif" }}
                       fill={`url(#${fillId})`}
                       stroke="rgba(192, 132, 252, 0.3)"
                       strokeWidth="0.6"
-                    />
+                    >
+                      {GLYPH_CHARS[item.glyph]}
+                    </text>
                   </svg>
                 </div>
               );

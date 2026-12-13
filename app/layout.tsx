@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk, Outfit, Poppins } from "next/font/google";
+import { Inter, JetBrains_Mono, Space_Grotesk, Outfit, Poppins, Chakra_Petch } from "next/font/google";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AmbientBackground } from "@/components/AmbientBackground";
@@ -34,6 +34,13 @@ const poppins = Poppins({
   subsets: ["latin"],
   variable: "--font-poppins",
   weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+const chakraPetch = Chakra_Petch({
+  subsets: ["latin"],
+  variable: "--font-chakra",
+  weight: ["600", "700"],
   display: "swap",
 });
 
@@ -93,7 +100,7 @@ export default function RootLayout({
       <head>
       </head>
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} ${jetBrains.variable} ${outfit.variable} ${poppins.variable}`}
+        className={`${inter.variable} ${spaceGrotesk.variable} ${jetBrains.variable} ${outfit.variable} ${poppins.variable} ${chakraPetch.variable}`}
       >
         <PageLoader />
         <AmbientBackground />
