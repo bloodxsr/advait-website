@@ -137,7 +137,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px / 1.6 var(--font-system);
+  font: 15px / 1.6 var(--font-inter), var(--font-system);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -182,7 +182,7 @@ button {
 }
 
 .brand {
-  font: 700 17px var(--font-system);
+  font: 700 17px var(--font-inter), var(--font-system);
   letter-spacing: -0.02em;
 }
 
@@ -226,7 +226,7 @@ button {
   padding: 0 20px;
   border: none;
   border-radius: 999px;
-  font: 500 15px var(--font-system);
+  font: 500 15px var(--font-inter), var(--font-system);
   transition: all 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
@@ -303,7 +303,7 @@ button {
 
 .text-link {
   color: var(--ios-blue);
-  font: 13px var(--font-system);
+  font: 13px var(--font-inter), var(--font-system);
 }
 
 .text-link:hover {
@@ -360,7 +360,7 @@ button {
   align-content: start;
   gap: 8px;
   color: var(--text-secondary);
-  font: 12px var(--font-system);
+  font: 12px var(--font-inter), var(--font-system);
 }
 
 .footer-links a:hover {
