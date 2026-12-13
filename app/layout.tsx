@@ -4,6 +4,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AmbientBackground } from "@/components/AmbientBackground";
 import { PageLoader } from "@/components/PageLoader";
+import { TargetCursor } from "@/components/TargetCursor";
 import "./globals.css";
 
 const inter = Inter({
@@ -102,6 +103,23 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${spaceGrotesk.variable} ${jetBrains.variable} ${outfit.variable} ${poppins.variable} ${chakraPetch.variable}`}
       >
+        <TargetCursor
+          spinDuration={2}
+          hoverDuration={0.2}
+          size={36}
+          cornerSize={12}
+          thickness={3}
+          padding={6}
+          dotSize={4}
+          cursorColor="#ffffff"
+          cursorColorOnTarget="#ffffff"
+          blendMode="difference"
+          parallaxOn
+          matchRadius
+          showLabel
+          clickEffect
+          hideDefaultCursor
+        />
         <PageLoader />
         <AmbientBackground />
         <Header />
