@@ -91,10 +91,10 @@ const SOCIAL_CHANNELS: SocialChannel[] = [
     id: "soc-ig",
     num: "01",
     name: "Instagram",
-    handle: "@advait.collective",
+    handle: "@advait.vips",
     desc: "Photos, club updates, and highlights from our events.",
     badge: "Photos & updates",
-    url: "https://instagram.com",
+    url: "https://www.instagram.com/advait.vips?utm_source=ig_web_button_share_sheet&lqvp=ZDNlZDc0MzIxNw==",
     metric: "1.8K Followers",
   },
   {
@@ -338,7 +338,9 @@ export default function EventsPage() {
             handle:
               social.platform === "github"
                 ? "github.com/advait-collective"
-                : `@advait_${social.platform}`,
+                : social.platform === "instagram"
+                  ? "@advait.vips"
+                  : `@advait_${social.platform}`,
             desc: `Follow Advait on ${social.title} for club news and updates.`,
             badge: `${social.title} updates`,
             url: social.url,

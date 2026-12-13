@@ -110,7 +110,7 @@ export function Footer() {
               </a>
               <a
                 className={styles.navLink}
-                href="https://instagram.com"
+                href="https://www.instagram.com/advait.vips?utm_source=ig_web_button_share_sheet&lqvp=ZDNlZDc0MzIxNw=="
                 target="_blank"
                 rel="noreferrer"
               >

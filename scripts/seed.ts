@@ -135,11 +135,14 @@ async function seed() {
 
   // 4. Official Social Links
   const socials = [
-    { platform: "instagram", title: "Instagram", url: "https://instagram.com", order: 1 },
+    {
+      platform: "instagram",
+      title: "Instagram",
+      url: "https://www.instagram.com/advait.vips?utm_source=ig_web_button_share_sheet&lqvp=ZDNlZDc0MzIxNw==",
+      order: 1,
+    },
     { platform: "github", title: "GitHub", url: "https://github.com", order: 2 },
-    { platform: "twitter", title: "X / Twitter", url: "https://x.com", order: 3 },
-    { platform: "discord", title: "Discord", url: "https://discord.com", order: 4 },
-    { platform: "youtube", title: "YouTube", url: "https://youtube.com", order: 5 },
+    { platform: "discord", title: "Discord", url: "https://discord.com", order: 3 },
   ];
 
   for (const s of socials) {

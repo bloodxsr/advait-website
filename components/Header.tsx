@@ -279,6 +279,12 @@ export function Header() {
   const communityActive = communityLinks.some((link) => pathname === link.href);
   const topLevelRouteCount = 2 + directLinks.length;
 
+  const handleNavGlowMove = (event: React.MouseEvent<HTMLElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    event.currentTarget.style.setProperty("--my", `${event.clientY - rect.top}px`);
+  };
+
   return (
     <header
       ref={headerRef}
@@ -467,6 +473,7 @@ export function Header() {
               type="button"
               className={`${styles.menuGroupTrigger} ${educationalActive ? styles.menuItemActive : ""}`}
               aria-expanded={educationalOpen}
+              onMouseMove={handleNavGlowMove}
               onClick={() => setEducationalOpen((open) => !open)}
             >
               <span className={styles.itemNumber}>01</span>
@@ -483,6 +490,7 @@ export function Header() {
                     href={link.href}
                     className={`${styles.menuItem} ${styles.subMenuItem} ${isActive ? styles.menuItemActive : ""}`}
                     role="menuitem"
+                    onMouseMove={handleNavGlowMove}
                     onClick={() => {
                       setMenuOpen(false);
                       setEducationalOpen(false);
@@ -502,6 +510,7 @@ export function Header() {
               type="button"
               className={`${styles.menuGroupTrigger} ${communityActive ? styles.menuItemActive : ""}`}
               aria-expanded={communityOpen}
+              onMouseMove={handleNavGlowMove}
               onClick={() => setCommunityOpen((open) => !open)}
             >
               <span className={styles.itemNumber}>02</span>
@@ -518,6 +527,7 @@ export function Header() {
                     href={link.href}
                     className={`${styles.menuItem} ${styles.subMenuItem} ${isActive ? styles.menuItemActive : ""}`}
                     role="menuitem"
+                    onMouseMove={handleNavGlowMove}
                     onClick={() => {
                       setMenuOpen(false);
                       setCommunityOpen(false);
@@ -538,10 +548,9 @@ export function Header() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`${styles.menuItem} ${
-                  link.href === "/events" ? styles.socialMenuItem : ""
-                } ${isActive ? styles.menuItemActive : ""}`}
+                className={`${styles.menuItem} ${isActive ? styles.menuItemActive : ""}`}
                 role="menuitem"
+                onMouseMove={handleNavGlowMove}
                 onClick={() => setMenuOpen(false)}
               >
                 <span className={styles.itemNumber}>{String(index + 3).padStart(2, "0")}</span>

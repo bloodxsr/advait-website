@@ -166,7 +166,7 @@ export function ArchitecturalHero() {
               <span className={styles.socialLabel}>COMMUNITY LINKS</span>
               <div className={styles.socialList}>
                 <a
-                  href="https://instagram.com"
+                  href="https://www.instagram.com/advait.vips?utm_source=ig_web_button_share_sheet&lqvp=ZDNlZDc0MzIxNw=="
                   target="_blank"
                   rel="noreferrer"
                   className={styles.socialLink}
@@ -179,36 +179,18 @@ export function ArchitecturalHero() {
                   target="_blank"
                   rel="noreferrer"
                   className={styles.socialLink}
-                  title="GitHub"
+                  title="GitHub (Placeholder)"
                 >
                   GitHub ↗
-                </a>
-                <a
-                  href="https://x.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className={styles.socialLink}
-                  title="X / Twitter"
-                >
-                  X / Twitter ↗
                 </a>
                 <a
                   href="https://discord.com"
                   target="_blank"
                   rel="noreferrer"
                   className={styles.socialLink}
-                  title="Discord"
+                  title="Discord (Placeholder)"
                 >
                   Discord ↗
-                </a>
-                <a
-                  href="https://youtube.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className={styles.socialLink}
-                  title="YouTube"
-                >
-                  YouTube ↗
                 </a>
               </div>
             </div>
